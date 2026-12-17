@@ -49,12 +49,61 @@ function prepareSpokenText(text: string): string {
 
 const VOICE_SPEED = '1.32';
 
+const MALE_BROWSER_VOICE_PATTERNS = [
+  /Andrew/i,
+  /Brian/i,
+  /Christopher/i,
+  /Guy/i,
+  /Ryan/i,
+  /Steffan/i,
+  /Prabhat/i,
+  /Ravi/i,
+  /Google UK English Male/i,
+  /Microsoft George/i,
+  /Microsoft Mark/i,
+  /Microsoft David/i,
+  /\bDaniel\b/i,
+  /\bAlex\b/i,
+  /\bMale\b/i,
+];
+
+const FEMALE_EXCLUDE_PATTERN =
+  /Zira|Hazel|Susan|Samantha|Victoria|Jenny|Aria|Sara|Neerja|Heera|Female|Google US English/i;
+
+function pickMaleBrowserVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (voices.length === 0) return null;
+
+  const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  const pool = english.length > 0 ? english : voices;
+
+  for (const pattern of MALE_BROWSER_VOICE_PATTERNS) {
+    const match = pool.find((v) => pattern.test(v.name));
+    if (match) return match;
+  }
+
+  const nonFemale = pool.find((v) => !FEMALE_EXCLUDE_PATTERN.test(v.name));
+  return nonFemale ?? null;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+    window.speechSynthesis.getVoices();
+  });
+}
+
 function fallbackSpeechSynthesis(spoken: string): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(spoken);
-  utter.rate = 1.28;
-  utter.pitch = 0.94;
+  const maleVoice = pickMaleBrowserVoice();
+  if (maleVoice) {
+    utter.voice = maleVoice;
+  }
+  utter.rate = 1.24;
+  utter.pitch = 0.88;
   window.speechSynthesis.speak(utter);
 }
 
