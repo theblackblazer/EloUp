@@ -6,6 +6,7 @@ interface PendingEval {
   depth: number;
   resolve: (result: EngineEval) => void;
   reject: (err: Error) => void;
+  watchdog?: ReturnType<typeof setTimeout>;
 }
 
 export class StockfishEngine {
@@ -123,6 +124,7 @@ export class StockfishEngine {
     if (line.startsWith('bestmove')) {
       const job = this.currentJob;
       this.currentJob = null;
+      if (job.watchdog) clearTimeout(job.watchdog);
 
       if (this.aborted) {
         job.reject(new Error('Analysis aborted'));
@@ -155,22 +157,51 @@ export class StockfishEngine {
 
     const fenParts = fen.split(' ');
     const sideToMove = fenParts[1] === 'b' ? 'b' : 'w';
+    const maxMoveTimeMs = depth >= 17 ? 4500 : depth >= 14 ? 3000 : 2000;
 
     return new Promise<EngineEval>((resolve, reject) => {
+      const watchdog = setTimeout(() => {
+        if (this.currentJob?.fen !== fen) return;
+        // Ask engine to stop and emit bestmove; if worker is dead, resolve with best PV so far
+        this.worker?.postMessage('stop');
+        setTimeout(() => {
+          if (this.currentJob?.fen === fen) {
+            const stuckJob = this.currentJob;
+            this.currentJob = null;
+            stuckJob.resolve({
+              cp: this.pv1.cp ?? 0,
+              mate: this.pv1.mate,
+              bestMove: this.pv1.pv[0] || '',
+              pv: this.pv1.pv,
+              depth: this.pv1.depth || depth,
+              secondBestCp: this.pv2.cp,
+              secondBestMate: this.pv2.mate,
+              secondBestMove: this.pv2.pv[0],
+            });
+            // Recycle worker cleanly for remaining moves
+            this.terminate();
+          }
+        }, 1200);
+      }, maxMoveTimeMs + 2000);
+
       this.currentJob = {
         fen,
         sideToMove,
         depth,
         resolve,
         reject,
+        watchdog,
       };
       this.worker!.postMessage(`position fen ${fen}`);
-      this.worker!.postMessage(`go depth ${depth}`);
+      this.worker!.postMessage(`go depth ${depth} movetime ${maxMoveTimeMs}`);
     });
   }
 
   stop(): void {
     this.aborted = true;
+    if (this.currentJob?.watchdog) {
+      clearTimeout(this.currentJob.watchdog);
+    }
     this.worker?.postMessage('stop');
   }
 
@@ -181,6 +212,9 @@ export class StockfishEngine {
   terminate(): void {
     this.aborted = true;
     if (this.currentJob) {
+      if (this.currentJob.watchdog) {
+        clearTimeout(this.currentJob.watchdog);
+      }
       this.currentJob.reject(new Error('Engine terminated'));
       this.currentJob = null;
     }
