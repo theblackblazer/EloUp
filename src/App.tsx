@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import { BarChart3, BookOpen, Cpu, Crown, GraduationCap, ListTree, ExternalLink, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, BookOpen, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX } from 'lucide-react';
 import type {
   ChessComGame,
   ChessComProfile,
@@ -27,6 +27,7 @@ import { MoveList } from './components/MoveList';
 import { GameSummary } from './components/GameSummary';
 import { LearningCenter } from './components/LearningCenter';
 import { FundamentalsCenter } from './components/FundamentalsCenter';
+import { HomePage } from './components/HomePage';
 import { MIDDLEGAME_LESSONS } from './data/middlegameLessons';
 import { ENDGAME_LESSONS } from './data/endgameLessons';
 import { chessSounds } from './utils/chessSounds';
@@ -68,7 +69,7 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [appMode, setAppMode] = useState<'review' | 'learn' | 'fundamentals' | 'middlegame' | 'endgame'>('review');
+  const [appMode, setAppMode] = useState<'home' | 'review' | 'learn' | 'fundamentals' | 'middlegame' | 'endgame'>('home');
   const [playerAvatars, setPlayerAvatars] = useState<{ w?: string; b?: string }>({});
 
   const avatarCacheRef = useRef<Map<string, string>>(new Map());
@@ -439,18 +440,33 @@ export function App() {
       {/* Top Navbar */}
       <header className="top-nav">
         <div className="brand">
+          {appMode !== 'home' && appMode !== 'learn' && (
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={() => setSidebarOpen((v) => !v)}
+              title={sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar'}
+            >
+              {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+            </button>
+          )}
           <button
             type="button"
-            className="btn-icon"
-            onClick={() => setSidebarOpen((v) => !v)}
-            title={sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar'}
+            className="brand-home-btn"
+            onClick={() => setAppMode('home')}
           >
-            {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+            <span className="brand-icon">♞</span>
+            <span className="brand-title">EloUp</span>
           </button>
-          <span className="brand-icon">♞</span>
-          <span className="brand-title">EloUp</span>
 
           <div className="mode-switcher">
+            <button
+              type="button"
+              className={`mode-btn ${appMode === 'home' ? 'active' : ''}`}
+              onClick={() => setAppMode('home')}
+            >
+              <Home size={14} /> Home
+            </button>
             <button
               type="button"
               className={`mode-btn ${appMode === 'review' ? 'active' : ''}`}
@@ -511,7 +527,9 @@ export function App() {
         </div>
       </header>
 
-      {appMode === 'learn' ? (
+      {appMode === 'home' ? (
+        <HomePage onNavigate={(mode) => setAppMode(mode)} />
+      ) : appMode === 'learn' ? (
         <LearningCenter
           voiceEnabled={voiceEnabled}
           onToggleVoice={() => setVoiceEnabled((v) => !v)}
