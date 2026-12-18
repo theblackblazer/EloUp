@@ -954,43 +954,52 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
               {boardOrientation === 'w' ? 'White' : 'Black'} (You)
             </span>
           </div>
-          <div className="studio-transport-inline">
-            <button
-              type="button"
-              className="nav-btn-sm"
-              onClick={() => navigateHistory(0)}
-              disabled={navCurIdx === 0}
-              title="Go to the start"
-            >
-              <ChevronsLeft size={16} />
-            </button>
-            <button
-              type="button"
-              className="nav-btn-sm"
-              onClick={() => navigateHistory(navCurIdx - 1)}
-              disabled={navCurIdx === 0}
-              title="One move back"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              className="nav-btn-sm"
-              onClick={() => navigateHistory(navCurIdx + 1)}
-              disabled={navCurIdx >= navMaxIdx}
-              title="One move forward"
-            >
-              <ChevronRight size={16} />
-            </button>
-            <button
-              type="button"
-              className="nav-btn-sm"
-              onClick={() => setBoardOrientation((o) => (o === 'w' ? 'b' : 'w'))}
-              title="Turn the board round (F)"
-            >
-              <FlipVertical2 size={15} />
-            </button>
-          </div>
+          <span className="pb-acc">
+            {lessonPart === 'core'
+              ? isComplete
+                ? 'Lesson Complete!'
+                : `Move ${stepIndex + 1} of ${activeLesson.steps.length}`
+              : `Move ${navCurIdx} of ${navMaxIdx}`}
+          </span>
+        </div>
+
+        {/* 4 Circular Transport Buttons below board (study.chess style) */}
+        <div className="study-transport-bar">
+          <button
+            type="button"
+            className="study-circle-btn"
+            onClick={() => navigateHistory(0)}
+            disabled={navCurIdx === 0}
+            title="Go to the start (Home)"
+          >
+            <ChevronsLeft size={18} />
+          </button>
+          <button
+            type="button"
+            className="study-circle-btn"
+            onClick={() => navigateHistory(navCurIdx - 1)}
+            disabled={navCurIdx === 0}
+            title="One move back (←)"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            type="button"
+            className="study-circle-btn"
+            onClick={() => navigateHistory(navCurIdx + 1)}
+            disabled={navCurIdx >= navMaxIdx}
+            title="One move forward (→)"
+          >
+            <ChevronRight size={18} />
+          </button>
+          <button
+            type="button"
+            className="study-circle-btn"
+            onClick={() => setBoardOrientation((o) => (o === 'w' ? 'b' : 'w'))}
+            title="Turn the board round (F)"
+          >
+            <FlipVertical2 size={17} />
+          </button>
         </div>
 
         {/* Clickable "Your line" horizontal move pills */}
@@ -1207,35 +1216,41 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
               </button>
             </div>
 
-            <div className="lesson-steps-list">
-              <div className="lesson-steps-title">Opening Sequence</div>
-              {activeLesson.steps.map((st, idx) => {
-                const done = isComplete || idx < stepIndex;
-                const current = !isComplete && idx === stepIndex;
-                return (
-                  <div
-                    key={idx}
-                    className={`lesson-step-pill ${done ? 'done' : ''} ${
-                      current ? 'current' : ''
-                    }`}
-                  >
-                    <span className="step-num">{idx + 1}.</span>
-                    <span className="step-moves">
-                      {done ? (
-                        <>
-                          <strong>{st.studentSan}</strong>
-                          {st.opponentSan ? ` ${st.opponentSan}` : ''}
-                        </>
-                      ) : current ? (
-                        <em>Your move...</em>
-                      ) : (
-                        <span className="muted-text">Locked</span>
-                      )}
-                    </span>
-                    {done && <CheckCircle2 size={14} className="lesson-done-icon" />}
-                  </div>
-                );
-              })}
+            {/* Bottom study.chess-style Back / Next: <move> stepper */}
+            <div className="study-bottom-stepper">
+              <button
+                type="button"
+                className="study-back-btn"
+                disabled={navCurIdx === 0}
+                onClick={() => navigateHistory(navCurIdx - 1)}
+              >
+                <ChevronLeft size={16} /> Back
+              </button>
+
+              {!isComplete && currentStep && isAtLatest ? (
+                <button
+                  type="button"
+                  className="study-next-btn"
+                  disabled={waitingForOpponent}
+                  onClick={handleAutoPlayStep}
+                  title="Shortcut: Space"
+                >
+                  <span>
+                    Next: {stepIndex + 1}
+                    {activeLesson.playerColor === 'w' ? '. ' : '... '}
+                    {practiceMode === 'drill' ? 'Reveal' : currentStep.studentSan}
+                  </span>
+                  <ChevronRight size={17} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="study-next-btn"
+                  onClick={() => initLesson(activeLesson)}
+                >
+                  <RotateCcw size={15} /> Restart Lesson
+                </button>
+              )}
             </div>
           </>
         )}
