@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Chess } from 'chess.js';
 import { BarChart3, BookOpen, Bot, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX } from 'lucide-react';
 import type {
@@ -461,55 +462,36 @@ export function App() {
           </button>
 
           <div className="mode-switcher">
-            <button
-              type="button"
-              className={`mode-btn ${appMode === 'home' ? 'active' : ''}`}
-              onClick={() => setAppMode('home')}
-            >
-              <Home size={14} /> Home
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${appMode === 'review' ? 'active' : ''}`}
-              onClick={() => setAppMode('review')}
-            >
-              <BarChart3 size={14} /> Game Review
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${appMode === 'learn' ? 'active' : ''}`}
-              onClick={() => setAppMode('learn')}
-            >
-              <GraduationCap size={14} /> Openings
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${appMode === 'play' ? 'active' : ''}`}
-              onClick={() => setAppMode('play')}
-            >
-              <Bot size={14} /> Play Coach
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${appMode === 'fundamentals' ? 'active' : ''}`}
-              onClick={() => setAppMode('fundamentals')}
-            >
-              <Sparkles size={14} /> Fundamentals
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${appMode === 'middlegame' ? 'active' : ''}`}
-              onClick={() => setAppMode('middlegame')}
-            >
-              <Swords size={14} /> Middlegame
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${appMode === 'endgame' ? 'active' : ''}`}
-              onClick={() => setAppMode('endgame')}
-            >
-              <Crown size={14} /> Endgame
-            </button>
+            {[
+              { id: 'home' as const, label: 'Home', icon: <Home size={14} /> },
+              { id: 'review' as const, label: 'Game Review', icon: <BarChart3 size={14} /> },
+              { id: 'learn' as const, label: 'Openings', icon: <GraduationCap size={14} /> },
+              { id: 'play' as const, label: 'Play Coach', icon: <Bot size={14} /> },
+              { id: 'fundamentals' as const, label: 'Fundamentals', icon: <Sparkles size={14} /> },
+              { id: 'middlegame' as const, label: 'Middlegame', icon: <Swords size={14} /> },
+              { id: 'endgame' as const, label: 'Endgame', icon: <Crown size={14} /> },
+            ].map((tab) => {
+              const isActive = appMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`mode-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => setAppMode(tab.id)}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      className="nav-active-pill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    />
+                  )}
+                  <span className="mode-btn-inner">
+                    {tab.icon} {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
         <div className="nav-right-actions">
@@ -535,6 +517,15 @@ export function App() {
         </div>
       </header>
 
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={appMode}
+          initial={{ opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          style={{ flex: 1, display: 'flex', minHeight: 0, width: '100%' }}
+        >
       {appMode === 'home' ? (
         <HomePage onNavigate={(mode) => setAppMode(mode)} />
       ) : appMode === 'play' ? (
@@ -791,6 +782,8 @@ export function App() {
         </section>
       </main>
       )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

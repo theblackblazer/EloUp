@@ -141,6 +141,7 @@ textarea {
 }
 
 .mode-btn {
+  position: relative;
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -152,7 +153,23 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.18s ease;
+}
+
+.mode-btn-inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.nav-active-pill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-green);
+  border-radius: 6px;
+  z-index: 0;
 }
 
 .mode-btn:hover {
@@ -160,7 +177,6 @@ textarea {
 }
 
 .mode-btn.active {
-  background: var(--accent-green);
   color: #fff;
 }
 
@@ -1778,12 +1794,12 @@ textarea {
 }
 
 /* =========================================================
-   PRODUCTION-READY MICRO-INTERACTIONS & ANIMATIONS
+   SMOOTH APPLE / LINEAR-GRADE MOTION & MICRO-INTERACTIONS
    ========================================================= */
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -1791,61 +1807,16 @@ textarea {
   }
 }
 
-@keyframes panelFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes heroFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-
-@keyframes sunPulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-
-/* Navbar & Brand Animations */
 .brand-home-btn .brand-icon {
   display: inline-block;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .brand-home-btn:hover .brand-icon {
-  transform: rotate(-10deg) scale(1.14);
+  transform: scale(1.08);
 }
 
-.mode-btn {
-  transition: background 0.18s ease, color 0.18s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mode-btn:hover:not(.active) {
-  background: var(--bg-elevated);
-  transform: translateY(-1px);
-}
-
-.mode-btn:active {
-  transform: scale(0.96);
-}
-
-/* Tactile Button Hover & Press */
+/* Smooth restrained hover & press */
 .btn-primary,
 .btn-secondary,
 .study-circle-btn,
@@ -1855,10 +1826,11 @@ textarea {
 .dir-pill,
 .nav-btn,
 .hero-quick-links button {
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.16s ease,
-    border-color 0.16s ease,
-    box-shadow 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease;
 }
 
 .btn-primary:active:not(:disabled),
@@ -1869,75 +1841,56 @@ textarea {
 .pc-pill-btn:active:not(:disabled),
 .dir-pill:active:not(:disabled),
 .nav-btn:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.985);
 }
 
-/* Hero Staggered Entrance & Floating King */
+/* Smooth Hero Entrance (no jittery continuous bobbing) */
 .hero-eyebrow {
-  animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .hero-title {
-  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
 }
 
 .hero-subtitle {
-  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
 .hero-cta-row {
-  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 }
 
 .hero-quick-links {
-  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
-}
-
-.hero-sun {
-  animation: sunPulse 6s ease-in-out infinite;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
 }
 
 .hero-king-illustration {
-  animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both,
-    heroFloat 5.5s ease-in-out 0.8s infinite;
+  animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
 /* Arrow Nudge on Hover */
 .hero-btn-gold svg:last-child,
 .hero-btn-ink svg:last-child,
 .hfc-link svg {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-btn-gold:hover svg:last-child,
 .hero-btn-ink:hover svg:last-child,
 .home-feature-card:hover .hfc-link svg {
-  transform: translateX(4px);
+  transform: translateX(3px);
 }
 
-/* Mini-Board Zoom & Variations Popover Reveal */
+/* Mini-Board subtle zoom on card hover */
 .opening-card-board .mini-board {
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .opening-grid-card-wrap:hover .opening-card-board .mini-board {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
-.opening-grid-card-wrap:hover .variations-popover {
-  animation: panelFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Panel & Tab Content Entrance */
-.review-tab-content,
-.directory-page,
-.studio-workspace,
-.pc-narrative-block,
-.coach-card {
-  animation: panelFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Respect user reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
