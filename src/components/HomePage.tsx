@@ -185,23 +185,82 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        {/* Towering King & Queen Hero Artwork */}
+        {/* Editorial Towering King Illustration */}
         <div className="hero-piece-showcase" aria-hidden="true">
-          <div className="hero-pedestal">
-            <img
-              src="/pieces/neo/wk.svg"
-              alt=""
-              className="hero-king-img"
-              draggable={false}
+          <svg
+            viewBox="0 0 360 340"
+            className="hero-king-illustration"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <pattern
+                id="heroHalftone"
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="2" cy="2" r="1.2" fill="#141413" opacity="0.28" />
+              </pattern>
+              <linearGradient id="sunGlow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FACC15" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#FDE047" stopOpacity="0.35" />
+              </linearGradient>
+            </defs>
+
+            {/* Golden Sun Behind King */}
+            <circle cx="215" cy="115" r="92" fill="url(#sunGlow)" />
+            <circle cx="215" cy="115" r="92" stroke="#141413" strokeWidth="2.5" strokeDasharray="6 6" opacity="0.35" />
+
+            {/* Perspective Chessboard Horizon */}
+            <path d="M20 296 L340 296 L305 246 L55 246 Z" fill="#F3EFE4" stroke="#141413" strokeWidth="2.5" />
+            <path d="M55 246 L118 246 L102 296 L20 296 Z" fill="url(#heroHalftone)" />
+            <path d="M180 246 L242 246 L258 296 L180 296 Z" fill="url(#heroHalftone)" />
+            <line x1="38" y1="270" x2="322" y2="270" stroke="#141413" strokeWidth="1.8" opacity="0.45" />
+
+            {/* Cast Shadow */}
+            <ellipse cx="182" cy="272" rx="76" ry="13" fill="#141413" opacity="0.18" />
+
+            {/* King Crown Cross */}
+            <rect x="172" y="22" width="16" height="44" rx="3" fill="#141413" />
+            <rect x="158" y="34" width="44" height="15" rx="3" fill="#141413" />
+            <rect x="175" y="25" width="5" height="38" rx="1.5" fill="#FACC15" />
+
+            {/* King Finial & Crown */}
+            <path
+              d="M150 76 C150 64 210 64 210 76 L202 104 H158 Z"
+              fill="#FFFFFF"
+              stroke="#141413"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
             />
-            <img
-              src="/pieces/neo/bq.svg"
-              alt=""
-              className="hero-queen-img"
-              draggable={false}
+            <path d="M180 67 C198 67 210 71 210 76 L202 104 H180 Z" fill="url(#heroHalftone)" />
+
+            {/* Collar Rings */}
+            <rect x="142" y="103" width="76" height="12" rx="6" fill="#FACC15" stroke="#141413" strokeWidth="3" />
+            <rect x="148" y="115" width="64" height="9" rx="4.5" fill="#FFFFFF" stroke="#141413" strokeWidth="3" />
+
+            {/* Towering Fluted Stem */}
+            <path
+              d="M152 124 C146 168 134 202 122 232 H238 C226 202 214 168 208 124 Z"
+              fill="#FFFFFF"
+              stroke="#141413"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
             />
-            <div className="hero-pedestal-base" />
-          </div>
+            {/* Halftone shading on right half of stem */}
+            <path
+              d="M180 124 H208 C214 168 226 202 238 232 H180 Z"
+              fill="url(#heroHalftone)"
+            />
+            {/* Vertical editorial highlight */}
+            <path d="M161 134 C157 170 148 198 139 222" stroke="#141413" strokeWidth="2.2" strokeLinecap="round" opacity="0.35" />
+
+            {/* King Base */}
+            <rect x="114" y="232" width="132" height="15" rx="6" fill="#FFFFFF" stroke="#141413" strokeWidth="3.5" />
+            <rect x="104" y="247" width="152" height="22" rx="7" fill="#141413" />
+            <line x1="120" y1="256" x2="240" y2="256" stroke="#FACC15" strokeWidth="3" strokeLinecap="round" />
+          </svg>
         </div>
       </div>
       </section>
