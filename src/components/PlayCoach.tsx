@@ -515,7 +515,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
             showRefutation: false,
           });
           setCoachPlayText(
-            `Hold on! Look closely at ${move.san}. What can I play now?`
+            `Hold on! Look closely at ${move.san}. What can I play now? Click my piece on the board to show me!`
           );
           setCoachThinking(false);
           return;
@@ -540,6 +540,39 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
       makeCoachMove,
       strength,
     ]
+  );
+
+  const handleGuessRefutation = useCallback(
+    (from: string, to: string, promotion?: string) => {
+      if (!interceptedMove) return;
+      const chess = new Chess(interceptedMove.fenAfter);
+      let guess;
+      try {
+        guess = chess.move({ from, to, promotion });
+      } catch {
+        return;
+      }
+      if (!guess) return;
+
+      chessSounds.playFromSan(guess.san);
+      const guessedUci = `${guess.from}${guess.to}${guess.promotion || ''}`;
+      if (
+        guess.san === interceptedMove.refutationSan ||
+        guessedUci === interceptedMove.refutationUci
+      ) {
+        setInterceptedMove((prev) =>
+          prev ? { ...prev, showRefutation: true } : null
+        );
+        setCoachPlayText(
+          `Spot on! You found ${guess.san}! ${interceptedMove.explanation} Take your move back to avoid it, or click Play on.`
+        );
+      } else {
+        setCoachPlayText(
+          `Not quite—${guess.san} lets you off the hook. Look for a stronger punishment on the board, or click "I don’t see it"!`
+        );
+      }
+    },
+    [interceptedMove]
   );
 
   const handleTakeBack = () => {
@@ -708,10 +741,9 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
             interactive={
               phase === 'playing' &&
               !coachThinking &&
-              !interceptedMove &&
               isAtLatest
             }
-            onUserMove={handlePlayerMove}
+            onUserMove={interceptedMove ? handleGuessRefutation : handlePlayerMove}
           />
         </div>
 
