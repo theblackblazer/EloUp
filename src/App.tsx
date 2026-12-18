@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import { BarChart3, BookOpen, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, BookOpen, Bot, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX } from 'lucide-react';
 import type {
   ChessComGame,
   ChessComProfile,
@@ -28,6 +28,7 @@ import { GameSummary } from './components/GameSummary';
 import { LearningCenter } from './components/LearningCenter';
 import { FundamentalsCenter } from './components/FundamentalsCenter';
 import { HomePage } from './components/HomePage';
+import { PlayCoach } from './components/PlayCoach';
 import { MIDDLEGAME_LESSONS } from './data/middlegameLessons';
 import { ENDGAME_LESSONS } from './data/endgameLessons';
 import { chessSounds } from './utils/chessSounds';
@@ -69,7 +70,7 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [appMode, setAppMode] = useState<'home' | 'review' | 'learn' | 'fundamentals' | 'middlegame' | 'endgame'>('home');
+  const [appMode, setAppMode] = useState<'home' | 'review' | 'learn' | 'play' | 'fundamentals' | 'middlegame' | 'endgame'>('home');
   const [playerAvatars, setPlayerAvatars] = useState<{ w?: string; b?: string }>({});
 
   const avatarCacheRef = useRef<Map<string, string>>(new Map());
@@ -483,6 +484,13 @@ export function App() {
             </button>
             <button
               type="button"
+              className={`mode-btn ${appMode === 'play' ? 'active' : ''}`}
+              onClick={() => setAppMode('play')}
+            >
+              <Bot size={14} /> Play Coach
+            </button>
+            <button
+              type="button"
               className={`mode-btn ${appMode === 'fundamentals' ? 'active' : ''}`}
               onClick={() => setAppMode('fundamentals')}
             >
@@ -529,6 +537,11 @@ export function App() {
 
       {appMode === 'home' ? (
         <HomePage onNavigate={(mode) => setAppMode(mode)} />
+      ) : appMode === 'play' ? (
+        <PlayCoach
+          voiceEnabled={voiceEnabled}
+          onToggleVoice={() => setVoiceEnabled((v) => !v)}
+        />
       ) : appMode === 'learn' ? (
         <LearningCenter
           voiceEnabled={voiceEnabled}

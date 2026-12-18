@@ -14,7 +14,7 @@ import { chessSounds } from '../utils/chessSounds';
 
 interface HomePageProps {
   onNavigate: (
-    mode: 'review' | 'learn' | 'fundamentals' | 'middlegame' | 'endgame'
+    mode: 'review' | 'learn' | 'play' | 'fundamentals' | 'middlegame' | 'endgame'
   ) => void;
 }
 
@@ -161,6 +161,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
           <div className="hero-quick-links">
             <span>Or jump into:</span>
+            <button type="button" onClick={() => onNavigate('play')}>
+              Play Your Coach
+            </button>
             <button type="button" onClick={() => onNavigate('fundamentals')}>
               <Sparkles size={13} /> Fundamentals
             </button>
