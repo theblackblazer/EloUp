@@ -9,6 +9,12 @@ export interface SquareHighlight {
   color: 'green' | 'red' | 'blue';
 }
 
+export interface BoardArrow {
+  from: string;
+  to: string;
+  color?: 'green' | 'blue' | 'amber';
+}
+
 interface ChessBoardProps {
   fen: string;
   orientation: 'w' | 'b';
@@ -18,6 +24,7 @@ interface ChessBoardProps {
   showBestArrow?: boolean;
   interactive?: boolean;
   highlightSquares?: SquareHighlight[];
+  arrows?: BoardArrow[];
   onUserMove?: (from: string, to: string, promotion?: string) => void;
 }
 
@@ -41,6 +48,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   showBestArrow = true,
   interactive = true,
   highlightSquares = [],
+  arrows = [],
   onUserMove,
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -201,30 +209,76 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
         )}
 
         {/* SVG Arrow Overlay */}
-        {bestArrow && (
+        {(bestArrow || arrows.length > 0) && (
           <svg viewBox="0 0 800 800" className="board-arrows-svg">
             <defs>
               <marker
-                id="best-arrow-head"
+                id="best-arrow-head-green"
                 markerWidth="4"
                 markerHeight="4"
                 refX="2.4"
                 refY="2"
                 orient="auto"
               >
-                <path d="M0,0 L4,2 L0,4 Z" fill="rgba(129, 182, 76, 0.88)" />
+                <path d="M0,0 L4,2 L0,4 Z" fill="rgba(129, 182, 76, 0.9)" />
+              </marker>
+              <marker
+                id="best-arrow-head-blue"
+                markerWidth="4"
+                markerHeight="4"
+                refX="2.4"
+                refY="2"
+                orient="auto"
+              >
+                <path d="M0,0 L4,2 L0,4 Z" fill="rgba(56, 152, 236, 0.9)" />
+              </marker>
+              <marker
+                id="best-arrow-head-amber"
+                markerWidth="4"
+                markerHeight="4"
+                refX="2.4"
+                refY="2"
+                orient="auto"
+              >
+                <path d="M0,0 L4,2 L0,4 Z" fill="rgba(245, 166, 35, 0.9)" />
               </marker>
             </defs>
-            <line
-              x1={bestArrow.start.x}
-              y1={bestArrow.start.y}
-              x2={bestArrow.end.x}
-              y2={bestArrow.end.y}
-              stroke="rgba(129, 182, 76, 0.88)"
-              strokeWidth="16"
-              strokeLinecap="round"
-              markerEnd="url(#best-arrow-head)"
-            />
+            {bestArrow && (
+              <line
+                x1={bestArrow.start.x}
+                y1={bestArrow.start.y}
+                x2={bestArrow.end.x}
+                y2={bestArrow.end.y}
+                stroke="rgba(129, 182, 76, 0.9)"
+                strokeWidth="16"
+                strokeLinecap="round"
+                markerEnd="url(#best-arrow-head-green)"
+              />
+            )}
+            {arrows.map((arr, idx) => {
+              const start = squareToCoords(arr.from, orientation);
+              const end = squareToCoords(arr.to, orientation);
+              const c = arr.color || 'blue';
+              const stroke =
+                c === 'green'
+                  ? 'rgba(129, 182, 76, 0.9)'
+                  : c === 'amber'
+                  ? 'rgba(245, 166, 35, 0.9)'
+                  : 'rgba(56, 152, 236, 0.9)';
+              return (
+                <line
+                  key={`${arr.from}-${arr.to}-${idx}`}
+                  x1={start.x}
+                  y1={start.y}
+                  x2={end.x}
+                  y2={end.y}
+                  stroke={stroke}
+                  strokeWidth="15"
+                  strokeLinecap="round"
+                  markerEnd={`url(#best-arrow-head-${c})`}
+                />
+              );
+            })}
           </svg>
         )}
       </div>
