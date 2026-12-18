@@ -440,7 +440,7 @@ export function App() {
       {/* Top Navbar */}
       <header className="top-nav">
         <div className="brand">
-          {appMode !== 'home' && appMode !== 'learn' && (
+          {appMode === 'review' && (
             <button
               type="button"
               className="btn-icon"

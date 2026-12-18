@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
+  ArrowLeft,
   Award,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight,
+  FlipVertical2,
   Lightbulb,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   Volume2,
   VolumeX,
@@ -19,14 +21,15 @@ import {
   type FundamentalCategory,
   type FundamentalLesson,
 } from '../data/fundamentalLessons';
-import { ChessBoard } from './ChessBoard';
+import { ChessBoard, type BoardArrow } from './ChessBoard';
+import { MiniBoard } from './MiniBoard';
 import { chessSounds } from '../utils/chessSounds';
 import { speakCommentary, stopCommentary } from '../utils/coachVoice';
 
 interface FundamentalsCenterProps {
   voiceEnabled: boolean;
   onToggleVoice: () => void;
-  sidebarOpen: boolean;
+  sidebarOpen?: boolean;
   title?: string;
   lessons?: FundamentalLesson[];
   storageKey?: string;
@@ -53,19 +56,20 @@ function loadCompleted(key: string): Set<string> {
 export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
   voiceEnabled,
   onToggleVoice,
-  sidebarOpen,
   title = 'Chess Fundamentals',
   lessons = FUNDAMENTAL_LESSONS,
   storageKey = 'chesscraft_completed_fundamentals',
 }) => {
+  // Directory vs Studio view
+  const [activeLesson, setActiveLesson] = useState<FundamentalLesson | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<'All' | FundamentalCategory>('All');
-  const [selectedLesson, setSelectedLesson] = useState<FundamentalLesson>(
-    lessons[0]
-  );
+  const [searchQuery, setSearchQuery] = useState('');
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     loadCompleted(storageKey)
   );
 
+  // Studio states
+  const [boardOrientation, setBoardOrientation] = useState<'w' | 'b'>('w');
   const [historyStates, setHistoryStates] = useState<HistorySnapshot[]>([]);
   const [viewIndex, setViewIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
@@ -73,39 +77,75 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
   const [isComplete, setIsComplete] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [retryText, setRetryText] = useState<string | null>(null);
+  const [practiceMode, setPracticeMode] = useState<'learn' | 'drill'>('learn');
+  const [drillMistakes, setDrillMistakes] = useState(0);
+  const [hadMistakeOnStep, setHadMistakeOnStep] = useState(false);
+  const [firstTryCount, setFirstTryCount] = useState(0);
+  const [wrongMovePreview, setWrongMovePreview] = useState<{
+    fen: string;
+    lastMove: { from: string; to: string };
+  } | null>(null);
 
   const timerRef = useRef<number | null>(null);
+  const wrongTimerRef = useRef<number | null>(null);
 
-  const initLesson = useCallback((lesson: FundamentalLesson) => {
-    if (timerRef.current) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    const initialMsg = `${lesson.introCoach} ${lesson.steps[0]?.prompt || ''}`;
-    setHistoryStates([
-      {
-        fen: lesson.initialFen,
-        lastMove: null,
-        san: null,
-        coachText: initialMsg,
-        feedbackState: 'prompt',
-      },
-    ]);
-    setViewIndex(0);
-    setStepIndex(0);
-    setWaitingForOpponent(false);
-    setIsComplete(false);
-    setShowHint(false);
-    setRetryText(null);
-  }, []);
+  const initLesson = useCallback(
+    (lesson: FundamentalLesson, modeOverride?: 'learn' | 'drill') => {
+      const mode = modeOverride ?? practiceMode;
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      if (wrongTimerRef.current) {
+        window.clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
+      setWrongMovePreview(null);
+
+      const initialMsg =
+        mode === 'drill'
+          ? `Practise it! Solve "${lesson.title}" from memory on the board.`
+          : `${lesson.introCoach} ${lesson.steps[0]?.prompt || ''}`;
+
+      setHistoryStates([
+        {
+          fen: lesson.initialFen,
+          lastMove: null,
+          san: null,
+          coachText: initialMsg,
+          feedbackState: 'prompt',
+        },
+      ]);
+      setViewIndex(0);
+      setStepIndex(0);
+      setWaitingForOpponent(false);
+      setIsComplete(false);
+      setShowHint(false);
+      setRetryText(null);
+      setDrillMistakes(0);
+      setHadMistakeOnStep(false);
+      setFirstTryCount(0);
+    },
+    [practiceMode]
+  );
+
+  const openLesson = useCallback(
+    (lesson: FundamentalLesson) => {
+      setActiveLesson(lesson);
+      setBoardOrientation(lesson.playerColor);
+      setPracticeMode('learn');
+      initLesson(lesson, 'learn');
+    },
+    [initLesson]
+  );
 
   useEffect(() => {
-    initLesson(selectedLesson);
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (wrongTimerRef.current) window.clearTimeout(wrongTimerRef.current);
       stopCommentary();
     };
-  }, [selectedLesson, initLesson]);
+  }, []);
 
   const currentSnap = historyStates[viewIndex] ?? historyStates[0];
   const isAtLatest = viewIndex === historyStates.length - 1;
@@ -115,12 +155,12 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
     : currentSnap?.feedbackState ?? 'prompt';
 
   useEffect(() => {
-    if (voiceEnabled && activeCoachText) {
+    if (activeLesson && voiceEnabled && activeCoachText) {
       speakCommentary(activeCoachText);
     } else if (!voiceEnabled) {
       stopCommentary();
     }
-  }, [voiceEnabled, activeCoachText]);
+  }, [activeLesson, voiceEnabled, activeCoachText]);
 
   const navigateHistory = useCallback(
     (targetIdx: number) => {
@@ -131,14 +171,12 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
       setShowHint(false);
       setViewIndex(clamped);
       const snap = historyStates[clamped];
-      if (snap?.san) {
-        chessSounds.playFromSan(snap.san);
-      }
+      if (snap?.san) chessSounds.playFromSan(snap.san);
     },
     [historyStates, viewIndex]
   );
 
-  const currentStep = selectedLesson.steps[stepIndex] ?? null;
+  const currentStep = activeLesson?.steps[stepIndex] ?? null;
 
   const hintUci = useMemo(() => {
     if (
@@ -164,6 +202,7 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
   const executeCorrectStep = useCallback(
     (from: string, to: string, promotion?: string) => {
       if (
+        !activeLesson ||
         !currentStep ||
         isComplete ||
         waitingForOpponent ||
@@ -182,21 +221,47 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
       if (!move) return;
 
       if (move.san !== currentStep.studentSan) {
-        setRetryText(
-          `Not quite—${move.san} isn't the concept here. ${currentStep.prompt}`
-        );
+        chessSounds.playFromSan(move.san);
+        setWrongMovePreview({
+          fen: chess.fen(),
+          lastMove: { from: move.from, to: move.to },
+        });
+        if (wrongTimerRef.current) window.clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = window.setTimeout(() => {
+          setWrongMovePreview(null);
+          wrongTimerRef.current = null;
+        }, 850);
+
+        if (practiceMode === 'drill') {
+          setDrillMistakes((m) => m + 1);
+          setHadMistakeOnStep(true);
+          setRetryText(
+            `Not quite! ${move.san} isn't the right idea here. Try another square (or press H for a hint).`
+          );
+        } else {
+          setRetryText(
+            `Not quite—${move.san} isn't the concept here. ${currentStep.prompt}`
+          );
+        }
         return;
       }
 
       setRetryText(null);
       setShowHint(false);
+      if (practiceMode === 'drill' && !hadMistakeOnStep) {
+        setFirstTryCount((c) => c + 1);
+      }
+      setHadMistakeOnStep(false);
       chessSounds.playFromSan(move.san);
 
       const studentSnap: HistorySnapshot = {
         fen: chess.fen(),
         lastMove: { from: move.from, to: move.to },
         san: move.san,
-        coachText: currentStep.successCoach,
+        coachText:
+          practiceMode === 'drill'
+            ? `Spot on! ${move.san} is right! ${currentStep.successCoach}`
+            : currentStep.successCoach,
         feedbackState: 'success',
       };
 
@@ -216,16 +281,19 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
           const oppChess = new Chess(chess.fen());
           const oppMove = oppChess.move(oppSan);
           setWaitingForOpponent(false);
-
           if (!oppMove) return;
           chessSounds.playFromSan(oppMove.san);
 
-          const finished = nextIndex >= selectedLesson.steps.length;
+          const finished = nextIndex >= activeLesson.steps.length;
           const nextCoachText = finished
-            ? selectedLesson.completionCoach
+            ? practiceMode === 'drill'
+              ? `Practice Complete! ${firstTryCount + (hadMistakeOnStep ? 0 : 1)}/${activeLesson.steps.length} on the first try (${drillMistakes} mistakes). ${activeLesson.completionCoach}`
+              : activeLesson.completionCoach
+            : practiceMode === 'drill'
+            ? `${oppNote || `Opponent played ${oppMove.san}.`} Your turn—find the next move!`
             : oppNote
-            ? `${oppNote} ${selectedLesson.steps[nextIndex].prompt}`
-            : selectedLesson.steps[nextIndex].prompt;
+            ? `${oppNote} ${activeLesson.steps[nextIndex].prompt}`
+            : activeLesson.steps[nextIndex].prompt;
 
           const oppSnap: HistorySnapshot = {
             fen: oppChess.fen(),
@@ -245,40 +313,49 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
             setIsComplete(true);
             setCompletedIds((prev) => {
               const next = new Set(prev);
-              next.add(selectedLesson.id);
+              next.add(activeLesson.id);
               localStorage.setItem(storageKey, JSON.stringify([...next]));
               return next;
             });
           } else {
             setStepIndex(nextIndex);
           }
-        }, 650);
+        }, 600);
       } else {
         setIsComplete(true);
         setHistoryStates((prev) => {
           const updated = [...prev];
+          const finalFirstTry = firstTryCount + (hadMistakeOnStep ? 0 : 1);
           updated[updated.length - 1] = {
             ...updated[updated.length - 1],
-            coachText: selectedLesson.completionCoach,
+            coachText:
+              practiceMode === 'drill'
+                ? `Practice Complete! ${finalFirstTry}/${activeLesson.steps.length} on the first try (${drillMistakes} mistakes). ${activeLesson.completionCoach}`
+                : activeLesson.completionCoach,
           };
           return updated;
         });
         setCompletedIds((prev) => {
           const next = new Set(prev);
-          next.add(selectedLesson.id);
+          next.add(activeLesson.id);
           localStorage.setItem(storageKey, JSON.stringify([...next]));
           return next;
         });
       }
     },
     [
+      activeLesson,
       currentStep,
       currentSnap,
       isComplete,
       waitingForOpponent,
       isAtLatest,
       stepIndex,
-      selectedLesson,
+      practiceMode,
+      hadMistakeOnStep,
+      firstTryCount,
+      drillMistakes,
+      storageKey,
     ]
   );
 
@@ -295,15 +372,14 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
     try {
       const temp = new Chess(currentSnap.fen);
       const m = temp.move(currentStep.studentSan);
-      if (m) {
-        executeCorrectStep(m.from, m.to, m.promotion);
-      }
+      if (m) executeCorrectStep(m.from, m.to, m.promotion);
     } catch {
       // ignore
     }
   }, [currentStep, isComplete, waitingForOpponent, isAtLatest, currentSnap, executeCorrectStep]);
 
   useEffect(() => {
+    if (!activeLesson) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -327,131 +403,327 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
       } else if (e.key.toLowerCase() === 'h') {
         e.preventDefault();
         setShowHint((v) => !v);
+      } else if (e.key.toLowerCase() === 'f') {
+        setBoardOrientation((o) => (o === 'w' ? 'b' : 'w'));
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [historyStates.length, viewIndex, navigateHistory, handleAutoPlayStep]);
+  }, [activeLesson, historyStates.length, viewIndex, navigateHistory, handleAutoPlayStep]);
 
   const categories = useMemo(
     () => Array.from(new Set(lessons.map((l) => l.category))),
     [lessons]
   );
 
-  const filteredLessons = lessons.filter(
-    (l) => categoryFilter === 'All' || l.category === categoryFilter
-  );
+  const filteredLessons = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return lessons.filter((l) => {
+      if (categoryFilter !== 'All' && l.category !== categoryFilter) return false;
+      if (
+        q &&
+        !l.title.toLowerCase().includes(q) &&
+        !l.category.toLowerCase().includes(q) &&
+        !l.tagline.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [lessons, categoryFilter, searchQuery]);
 
-  const progressPct = isComplete
-    ? 100
-    : Math.round((stepIndex / selectedLesson.steps.length) * 100);
+  // =========================================================
+  // VIEW 1: DIRECTORY GRID (matches Openings tab)
+  // =========================================================
+  if (!activeLesson) {
+    return (
+      <div className="directory-page">
+        <div className="directory-hero">
+          <h1>{title}</h1>
+          <p>
+            Pick any interactive lesson below to master the core principles,
+            tactical patterns, and winning plans with your Coach.
+          </p>
 
-  return (
-    <main className={`main-workspace ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
-      {sidebarOpen && (
-        <aside className="sidebar-panel">
-          <div className="learn-sidebar-header">
-            <Sparkles size={18} className="opening-icon" />
-            <span>{title}</span>
-          </div>
-
-          <div className="filters-bar" style={{ gridTemplateColumns: '1fr' }}>
-            <select
-              value={categoryFilter}
-              onChange={(e) =>
-                setCategoryFilter(e.target.value as 'All' | FundamentalCategory)
-              }
-              className="filter-select"
-              aria-label="Filter by category"
+          <div className="directory-search-row">
+            <div className="directory-search-box">
+              <Search size={18} className="search-icon" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Search ${title.toLowerCase()}...`}
+                className="directory-search-input"
+              />
+            </div>
+            <button
+              type="button"
+              className="btn-primary directory-open-btn"
+              onClick={() => {
+                if (filteredLessons[0]) openLesson(filteredLessons[0]);
+              }}
             >
-              <option value="All">All Categories ({lessons.length})</option>
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+              Open
+            </button>
           </div>
 
-          <div className="games-list">
-            {filteredLessons.map((lesson) => {
-              const isSelected = lesson.id === selectedLesson.id;
-              const isDone = completedIds.has(lesson.id);
-              return (
+          <div className="directory-filters-row">
+            <div className="dir-filter-group">
+              <button
+                type="button"
+                className={`dir-pill ${categoryFilter === 'All' ? 'active' : ''}`}
+                onClick={() => setCategoryFilter('All')}
+              >
+                All ({lessons.length})
+              </button>
+              {categories.map((cat) => (
                 <button
-                  key={lesson.id}
+                  key={cat}
                   type="button"
-                  className={`lesson-card ${isSelected ? 'selected' : ''}`}
-                  onClick={() => setSelectedLesson(lesson)}
+                  className={`dir-pill ${categoryFilter === cat ? 'active' : ''}`}
+                  onClick={() => setCategoryFilter(cat)}
                 >
-                  <div className="lesson-card-top">
-                    <span className="lesson-side-pill">{lesson.category}</span>
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="openings-grid">
+          {filteredLessons.map((lesson) => {
+            const isDone = completedIds.has(lesson.id);
+            return (
+              <div key={lesson.id} className="opening-grid-card-wrap">
+                <button
+                  type="button"
+                  className="opening-grid-card"
+                  onClick={() => openLesson(lesson)}
+                >
+                  <div className="opening-card-board">
+                    <MiniBoard
+                      fen={lesson.initialFen}
+                      orientation={lesson.playerColor}
+                    />
                     {isDone && (
-                      <CheckCircle2 size={16} className="lesson-done-icon" />
+                      <span className="card-done-badge" title="Completed">
+                        <CheckCircle2 size={15} />
+                      </span>
                     )}
                   </div>
-                  <div className="lesson-card-title">{lesson.title}</div>
-                  <div className="lesson-card-tagline">{lesson.tagline}</div>
+                  <div className="opening-card-info">
+                    <div className="opening-card-title">{lesson.title}</div>
+                    <div className="opening-card-meta">
+                      <span className="opening-eco">{lesson.category}</span>
+                    </div>
+                  </div>
                 </button>
-              );
-            })}
-          </div>
-        </aside>
-      )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
+  // =========================================================
+  // VIEW 2: 2-COLUMN INTERACTIVE LESSON STUDIO
+  // =========================================================
+  const progressPct = isComplete
+    ? 100
+    : Math.round((stepIndex / activeLesson.steps.length) * 100);
+
+  const boardArrows: BoardArrow[] = [];
+  if (currentSnap?.lastMove && isAtLatest && !wrongMovePreview) {
+    boardArrows.push({
+      from: currentSnap.lastMove.from,
+      to: currentSnap.lastMove.to,
+      color: 'blue',
+    });
+  }
+
+  return (
+    <main className="studio-workspace">
       <section className="board-stage">
         <div className="player-banner">
           <div className="pb-left">
-            <span className="coach-dot-avatar dark">♞</span>
+            <span
+              className={`coach-dot-avatar ${
+                boardOrientation === 'w' ? 'dark' : 'light'
+              }`}
+            >
+              ♞
+            </span>
             <span className="pb-name">Coach Bot</span>
           </div>
           <span className="pb-acc">
-            Topic: <strong>{selectedLesson.category}</strong>
+            Topic: <strong>{activeLesson.category}</strong>
           </span>
         </div>
 
         <div className="board-and-eval">
           <ChessBoard
-            fen={currentSnap?.fen || selectedLesson.initialFen}
-            orientation={selectedLesson.playerColor}
-            lastMove={currentSnap?.lastMove || null}
-            classification={activeFeedbackState === 'success' ? 'best' : null}
+            fen={wrongMovePreview?.fen || currentSnap?.fen || activeLesson.initialFen}
+            orientation={boardOrientation}
+            lastMove={wrongMovePreview?.lastMove || currentSnap?.lastMove || null}
+            classification={
+              wrongMovePreview
+                ? 'mistake'
+                : activeFeedbackState === 'success'
+                ? 'best'
+                : null
+            }
             bestMoveUci={hintUci}
             showBestArrow={showHint}
-            interactive={!isComplete && !waitingForOpponent && isAtLatest}
+            arrows={boardArrows}
+            interactive={
+              !isComplete && !waitingForOpponent && isAtLatest && !wrongMovePreview
+            }
             onUserMove={executeCorrectStep}
           />
         </div>
 
         <div className="player-banner">
           <div className="pb-left">
-            <span className="coach-dot-avatar light">★</span>
-            <span className="pb-name">You</span>
+            <span
+              className={`coach-dot-avatar ${
+                boardOrientation === 'w' ? 'light' : 'dark'
+              }`}
+            >
+              ★
+            </span>
+            <span className="pb-name">
+              You ({activeLesson.playerColor === 'w' ? 'White' : 'Black'})
+            </span>
           </div>
-          <span className="pb-acc">
-            {!isAtLatest
-              ? `Viewing move ${viewIndex} of ${historyStates.length - 1} (Press → to resume)`
-              : isComplete
-              ? 'Concept Mastered!'
-              : `Step ${stepIndex + 1} of ${selectedLesson.steps.length}`}
-          </span>
+          <div className="studio-transport-inline">
+            <button
+              type="button"
+              className="nav-btn-sm"
+              onClick={() => navigateHistory(0)}
+              disabled={viewIndex === 0}
+              title="Go to the start"
+            >
+              <ChevronsLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="nav-btn-sm"
+              onClick={() => navigateHistory(viewIndex - 1)}
+              disabled={viewIndex === 0}
+              title="One move back"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="nav-btn-sm"
+              onClick={() => navigateHistory(viewIndex + 1)}
+              disabled={isAtLatest}
+              title="One move forward"
+            >
+              <ChevronRight size={16} />
+            </button>
+            <button
+              type="button"
+              className="nav-btn-sm"
+              onClick={() => setBoardOrientation((o) => (o === 'w' ? 'b' : 'w'))}
+              title="Turn the board round (F)"
+            >
+              <FlipVertical2 size={15} />
+            </button>
+          </div>
+        </div>
+
+        <div className="your-line-bar">
+          <span className="your-line-label">Your line:</span>
+          <div className="your-line-pills">
+            {historyStates.slice(1).map((snap, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className={`line-move-pill ${
+                  viewIndex === idx + 1 ? 'active' : ''
+                }`}
+                onClick={() => navigateHistory(idx + 1)}
+              >
+                {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}.` : ''}
+                {snap.san}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
       <section className="review-panel">
+        <div className="studio-top-bar">
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => {
+              stopCommentary();
+              setActiveLesson(null);
+            }}
+          >
+            <ArrowLeft size={14} /> All Lessons
+          </button>
+
+          <div className="studio-side-toggle">
+            <button
+              type="button"
+              className={`side-btn ${boardOrientation === 'w' ? 'active' : ''}`}
+              onClick={() => setBoardOrientation('w')}
+            >
+              White
+            </button>
+            <button
+              type="button"
+              className={`side-btn ${boardOrientation === 'b' ? 'active' : ''}`}
+              onClick={() => setBoardOrientation('b')}
+            >
+              Black
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className={`btn-primary btn-sm ${
+              practiceMode === 'drill' ? 'practising-active' : ''
+            }`}
+            onClick={() => {
+              const nextMode = practiceMode === 'drill' ? 'learn' : 'drill';
+              setPracticeMode(nextMode);
+              initLesson(activeLesson, nextMode);
+            }}
+          >
+            {practiceMode === 'drill' ? 'End practice' : 'Practise it'}
+          </button>
+        </div>
+
         <div className="opening-banner">
           <Sparkles size={15} className="opening-icon" />
-          <span className="opening-name">{selectedLesson.title}</span>
+          <span className="opening-name">{activeLesson.title}</span>
         </div>
 
         <div className="takeaway-box">
           <span className="takeaway-label">Golden Rule:</span>{' '}
-          <span>{selectedLesson.keyTakeaway}</span>
+          <span>{activeLesson.keyTakeaway}</span>
         </div>
+
+        {practiceMode === 'drill' && (
+          <div className="drill-stats-bar">
+            <span>
+              First-try: <strong>{firstTryCount}/{activeLesson.steps.length}</strong>
+            </span>
+            <span>
+              Mistakes: <strong>{drillMistakes}</strong>
+            </span>
+          </div>
+        )}
 
         <div className="lesson-progress-wrap">
           <div className="lesson-progress-labels">
-            <span>Progress</span>
+            <span>{practiceMode === 'drill' ? 'Practising' : 'Progress'}</span>
             <span>{progressPct}%</span>
           </div>
           <div className="progress-track" style={{ maxWidth: '100%' }}>
@@ -477,23 +749,7 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
           }}
         >
           <div className="coach-header">
-            <div
-              className="coach-avatar"
-              style={{
-                backgroundColor:
-                  isComplete && isAtLatest
-                    ? 'rgba(129, 182, 76, 0.25)'
-                    : activeFeedbackState === 'retry'
-                    ? 'rgba(230, 145, 44, 0.2)'
-                    : 'rgba(93, 173, 226, 0.2)',
-                color:
-                  isComplete && isAtLatest
-                    ? '#9bc963'
-                    : activeFeedbackState === 'retry'
-                    ? '#f0a23b'
-                    : '#74b3e7',
-              }}
-            >
+            <div className="coach-avatar">
               {isComplete && isAtLatest ? (
                 <Award size={22} />
               ) : (
@@ -508,7 +764,7 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
                 {!isAtLatest
                   ? 'Reviewing move history (→ to return)'
                   : isComplete
-                  ? 'Ready for the next fundamental'
+                  ? 'Ready for the next lesson'
                   : waitingForOpponent
                   ? 'Coach is responding...'
                   : 'Your turn — play the concept on the board'}
@@ -539,7 +795,6 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
             className="btn-secondary"
             disabled={isComplete || waitingForOpponent || !isAtLatest}
             onClick={() => setShowHint((v) => !v)}
-            title="Shortcut: H"
           >
             <Lightbulb size={15} />
             {showHint ? 'Hide Hint' : 'Hint (H)'}
@@ -550,7 +805,6 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
             className="btn-secondary"
             disabled={isComplete || waitingForOpponent || !isAtLatest}
             onClick={handleAutoPlayStep}
-            title="Shortcut: Space or P"
           >
             <Play size={15} />
             Play (Space)
@@ -559,83 +813,42 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
           <button
             type="button"
             className="btn-primary"
-            onClick={() => initLesson(selectedLesson)}
+            onClick={() => initLesson(activeLesson)}
           >
             <RotateCcw size={15} />
             Restart
           </button>
         </div>
 
-        <div className="movelist-container">
-          <div className="lesson-steps-list" style={{ border: 'none' }}>
-            <div className="lesson-steps-title">Lesson Steps</div>
-            {selectedLesson.steps.map((st, idx) => {
-              const done = isComplete || idx < stepIndex;
-              const current = !isComplete && idx === stepIndex;
-              return (
-                <div
-                  key={idx}
-                  className={`lesson-step-pill ${done ? 'done' : ''} ${
-                    current ? 'current' : ''
-                  }`}
-                >
-                  <span className="step-num">{idx + 1}.</span>
-                  <span className="step-moves">
-                    {done ? (
-                      <>
-                        <strong>{st.studentSan}</strong>
-                        {st.opponentSan ? ` ${st.opponentSan}` : ''}
-                      </>
-                    ) : current ? (
-                      <em>Your move...</em>
-                    ) : (
-                      <span className="muted-text">Locked</span>
-                    )}
-                  </span>
-                  {done && <CheckCircle2 size={14} className="lesson-done-icon" />}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="nav-controls" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-            <button
-              type="button"
-              className="nav-btn"
-              onClick={() => navigateHistory(0)}
-              disabled={viewIndex === 0}
-              title="Start (Home)"
-            >
-              <ChevronsLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="nav-btn"
-              onClick={() => navigateHistory(viewIndex - 1)}
-              disabled={viewIndex === 0}
-              title="Previous move (Left Arrow)"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="nav-btn"
-              onClick={() => navigateHistory(viewIndex + 1)}
-              disabled={isAtLatest}
-              title="Next move (Right Arrow)"
-            >
-              <ChevronRight size={18} />
-            </button>
-            <button
-              type="button"
-              className="nav-btn"
-              onClick={() => navigateHistory(historyStates.length - 1)}
-              disabled={isAtLatest}
-              title="Latest move (End)"
-            >
-              <ChevronsRight size={18} />
-            </button>
-          </div>
+        <div className="lesson-steps-list">
+          <div className="lesson-steps-title">Lesson Steps</div>
+          {activeLesson.steps.map((st, idx) => {
+            const done = isComplete || idx < stepIndex;
+            const current = !isComplete && idx === stepIndex;
+            return (
+              <div
+                key={idx}
+                className={`lesson-step-pill ${done ? 'done' : ''} ${
+                  current ? 'current' : ''
+                }`}
+              >
+                <span className="step-num">{idx + 1}.</span>
+                <span className="step-moves">
+                  {done ? (
+                    <>
+                      <strong>{st.studentSan}</strong>
+                      {st.opponentSan ? ` ${st.opponentSan}` : ''}
+                    </>
+                  ) : current ? (
+                    <em>Your move...</em>
+                  ) : (
+                    <span className="muted-text">Locked</span>
+                  )}
+                </span>
+                {done && <CheckCircle2 size={14} className="lesson-done-icon" />}
+              </div>
+            );
+          })}
         </div>
       </section>
     </main>

@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { Chess } from 'chess.js';
 
 interface MiniBoardProps {
-  moves: string[];
+  moves?: string[];
+  fen?: string;
   orientation?: 'w' | 'b';
 }
 
@@ -10,22 +11,25 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
 export const MiniBoard: React.FC<MiniBoardProps> = ({
-  moves,
+  moves = [],
+  fen,
   orientation = 'w',
 }) => {
   const { board, lastMove } = useMemo(() => {
-    const chess = new Chess();
+    const chess = fen ? new Chess(fen) : new Chess();
     let last: { from: string; to: string } | null = null;
-    for (const san of moves) {
-      try {
-        const m = chess.move(san);
-        if (m) last = { from: m.from, to: m.to };
-      } catch {
-        break;
+    if (!fen) {
+      for (const san of moves) {
+        try {
+          const m = chess.move(san);
+          if (m) last = { from: m.from, to: m.to };
+        } catch {
+          break;
+        }
       }
     }
     return { board: chess.board(), lastMove: last };
-  }, [moves]);
+  }, [moves, fen]);
 
   const displayRanks = orientation === 'w' ? RANKS : [...RANKS].reverse();
   const displayFiles = orientation === 'w' ? FILES : [...FILES].reverse();
