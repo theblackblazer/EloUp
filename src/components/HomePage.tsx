@@ -121,7 +121,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         <div className="hero-bg-grid" aria-hidden="true" />
         <div className="hero-sun" aria-hidden="true" />
 
-        <div className="hero-content">
+        <div className="hero-inner">
+          <div className="hero-content">
           <div className="hero-eyebrow">
             <span className="hero-dot" />
             <span>PLAY YOUR COACH · CHESS.COM GAME REVIEW · 24 MASTER OPENINGS</span>
@@ -183,6 +184,26 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </button>
           </div>
         </div>
+
+        {/* Towering King & Queen Hero Artwork */}
+        <div className="hero-piece-showcase" aria-hidden="true">
+          <div className="hero-pedestal">
+            <img
+              src="/pieces/neo/wk.svg"
+              alt=""
+              className="hero-king-img"
+              draggable={false}
+            />
+            <img
+              src="/pieces/neo/bq.svg"
+              alt=""
+              className="hero-queen-img"
+              draggable={false}
+            />
+            <div className="hero-pedestal-base" />
+          </div>
+        </div>
+      </div>
       </section>
 
       {/* FEATURE ENTRY CARDS */}
