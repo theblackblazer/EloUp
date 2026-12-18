@@ -1,18 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import {
   AlertTriangle,
+  BookOpen,
   Bot,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Flag,
   FlipVertical2,
   HelpCircle,
   Lightbulb,
+  ListTree,
   Play,
   RotateCcw,
-  ShieldAlert,
+  Shield,
   Sparkles,
+  Swords,
   Undo2,
   Volume2,
   VolumeX,
@@ -20,6 +24,7 @@ import {
 import { StockfishEngine } from '../engine/stockfishWorker';
 import { evalToWinProb, formatEvalLabel, uciToSanLine } from '../engine/reviewAnalyzer';
 import { generateCoachExplanation } from '../engine/coachReasoner';
+import { detectOpeningFromMoves } from '../engine/openingBook';
 import type { EngineEval, MoveClassification } from '../types/chess';
 import { ChessBoard, type BoardArrow, type SquareHighlight } from './ChessBoard';
 import { EvalBar } from './EvalBar';
@@ -32,13 +37,21 @@ interface PlayCoachProps {
 }
 
 type CoachStrength = 'friendly' | 'intermediate' | 'hard' | 'master';
+type CoachPanelTab = 'moves' | 'plans' | 'opening';
 
 const STRENGTH_DEPTH: Record<CoachStrength, { depth: number; label: string; elo: string }> = {
-  friendly: { depth: 3, label: 'Friendly', elo: '~1000' },
-  intermediate: { depth: 6, label: 'Club', elo: '~1400' },
+  friendly: { depth: 4, label: 'Friendly', elo: '~1000' },
+  intermediate: { depth: 7, label: 'Club', elo: '~1400' },
   hard: { depth: 10, label: 'Hard', elo: '~1800' },
   master: { depth: 14, label: 'Extra Hard', elo: '~2200' },
 };
+
+interface PlanStep {
+  san: string;
+  from: string;
+  to: string;
+  reason: string;
+}
 
 interface GameSnapshot {
   fen: string;
@@ -57,6 +70,82 @@ const INITIAL_EVAL: EngineEval = {
   depth: 8,
 };
 
+function describeCoachMoveReason(
+  chessBefore: Chess,
+  chessAfter: Chess,
+  san: string,
+  from: string,
+  to: string,
+  captured?: string,
+  piece?: string
+): string {
+  if (san === 'O-O' || san === 'O-O-O') {
+    return 'It tucks my king into safety and connects my rooks.';
+  }
+  if (chessAfter.isCheckmate()) return 'Checkmate!';
+  if (chessAfter.inCheck()) return 'It puts your king in check and forces a response.';
+  if (captured) {
+    const names: Record<string, string> = {
+      p: 'pawn',
+      n: 'knight',
+      b: 'bishop',
+      r: 'rook',
+      q: 'queen',
+    };
+    return `It captures your ${names[captured] || 'piece'} on ${to}.`;
+  }
+  // Check if moved piece pins or attacks a high-value piece
+  const oppColor = chessAfter.turn();
+  const oppPieces = chessAfter
+    .board()
+    .flat()
+    .filter((p) => p && p.color === oppColor && (p.type === 'q' || p.type === 'r' || p.type === 'n' || p.type === 'b'));
+  const attackedTargets = oppPieces.filter((p) =>
+    p ? chessAfter.isAttacked(p.square as Square, chessBefore.turn()) : false
+  );
+  if (piece === 'b' && attackedTargets.some((t) => t?.type === 'n' || t?.type === 'q')) {
+    return `It activates my bishop on ${to} and puts pressure on your pieces.`;
+  }
+  if ((piece === 'n' || piece === 'b') && (from[1] === '1' || from[1] === '8')) {
+    return `It develops my piece toward the center and prepares to castle.`;
+  }
+  if (piece === 'p' && (to[0] === 'd' || to[0] === 'e' || to[0] === 'c')) {
+    return `It stakes out central space and opens lines for my pieces.`;
+  }
+  return `It improves my piece coordination and prepares my next plan.`;
+}
+
+function extractCoachPlan(fenAfterCoachMove: string, pv: string[], coachColor: 'w' | 'b'): PlanStep[] {
+  // Simulate PV and pick Coach's next 2-3 moves
+  const temp = new Chess(fenAfterCoachMove);
+  const steps: PlanStep[] = [];
+  for (let i = 0; i < Math.min(pv.length, 6); i++) {
+    const uci = pv[i];
+    if (!uci || uci.length < 4) break;
+    try {
+      const m = temp.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci.length > 4 ? uci[4] : undefined,
+      });
+      if (!m) break;
+      if (m.color === coachColor && steps.length < 3) {
+        let reason = 'Improves piece placement.';
+        if (m.captured) reason = `Wins your ${m.captured === 'p' ? 'pawn' : 'piece'} on ${m.to}.`;
+        else if (temp.inCheck()) reason = 'Delivers check to restrict your king.';
+        else if (m.san === 'O-O' || m.san === 'O-O-O') reason = 'Brings my king to safety.';
+        else if (m.piece === 'p') reason = `Advances on ${m.to} to gain space and open lines.`;
+        else reason = `Targets key squares from ${m.to}.`;
+
+        steps.push({ san: m.san, from: m.from, to: m.to, reason });
+      }
+    } catch {
+      break;
+    }
+  }
+  return steps;
+}
+
 export const PlayCoach: React.FC<PlayCoachProps> = ({
   voiceEnabled,
   onToggleVoice,
@@ -68,6 +157,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
   const [boardOrientation, setBoardOrientation] = useState<'w' | 'b'>('w');
   const [strength, setStrength] = useState<CoachStrength>('intermediate');
   const [interceptBlunders, setInterceptBlunders] = useState(true);
+  const [activeTab, setActiveTab] = useState<CoachPanelTab>('plans');
 
   // Game history & live state
   const [snapshots, setSnapshots] = useState<GameSnapshot[]>([
@@ -81,9 +171,15 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
   ]);
   const [viewIdx, setViewIdx] = useState(0);
   const [coachThinking, setCoachThinking] = useState(false);
-  const [coachMessage, setCoachMessage] = useState(
+
+  // Rich Socratic Coach Commentary state (matching study.chess)
+  const [playerAssessment, setPlayerAssessment] = useState<string | null>(null);
+  const [coachPlayText, setCoachPlayText] = useState<string>(
     'Pick your color and strength, then start your coaching game!'
   );
+  const [coachPlanSteps, setCoachPlanSteps] = useState<PlanStep[]>([]);
+  const [coachDecisionNote, setCoachDecisionNote] = useState<string | null>(null);
+  const [showPlanArrows, setShowPlanArrows] = useState(false);
   const [gameResultText, setGameResultText] = useState<string | null>(null);
 
   // Blunder interception state
@@ -117,16 +213,25 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
   }, []);
 
   useEffect(() => {
-    if (phase !== 'setup' && voiceEnabled && coachMessage) {
-      speakCommentary(coachMessage);
+    if (phase !== 'setup' && voiceEnabled && coachPlayText && !coachThinking) {
+      speakCommentary(coachPlayText);
     } else if (!voiceEnabled) {
       stopCommentary();
     }
-  }, [phase, voiceEnabled, coachMessage]);
+  }, [phase, voiceEnabled, coachPlayText, coachThinking]);
 
   const latestSnap = snapshots[snapshots.length - 1];
   const activeSnap = snapshots[viewIdx] ?? latestSnap;
   const isAtLatest = viewIdx === snapshots.length - 1;
+
+  // Opening detection from played moves
+  const openingInfo = useMemo(() => {
+    const sans = snapshots
+      .slice(1)
+      .map((s) => s.san)
+      .filter((s): s is string => Boolean(s));
+    return detectOpeningFromMoves(sans, {});
+  }, [snapshots]);
 
   const checkGameOver = useCallback((chess: Chess): string | null => {
     if (chess.isCheckmate()) {
@@ -143,38 +248,47 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
   const makeCoachMove = useCallback(
     async (currentFen: string, pColor: 'w' | 'b', str: CoachStrength) => {
       if (!engineRef.current) return;
-      const chess = new Chess(currentFen);
-      const over = checkGameOver(chess);
+      const chessBefore = new Chess(currentFen);
+      const over = checkGameOver(chessBefore);
       if (over) {
         setPhase('ended');
         setGameResultText(over);
-        setCoachMessage(over);
+        setCoachPlayText(over);
         return;
       }
 
       setCoachThinking(true);
-      setCoachMessage('Coach is thinking...');
+      setCoachDecisionNote(null);
+      setShowPlanArrows(false);
+
+      const startedAt = Date.now();
 
       try {
         const cfg = STRENGTH_DEPTH[str];
         const ev = await engineRef.current.evaluate(currentFen, cfg.depth);
         let uci = ev.bestMove;
 
-        // Add slight human-like variety at Friendly/Club levels
-        if (str === 'friendly' && ev.secondBestMove && Math.random() < 0.32) {
+        if (str === 'friendly' && ev.secondBestMove && Math.random() < 0.3) {
           uci = ev.secondBestMove;
-        } else if (str === 'intermediate' && ev.secondBestMove && Math.random() < 0.14) {
+        } else if (str === 'intermediate' && ev.secondBestMove && Math.random() < 0.12) {
           uci = ev.secondBestMove;
         }
 
         if (!uci || uci.length < 4) {
-          const legal = chess.moves({ verbose: true });
+          const legal = chessBefore.moves({ verbose: true });
           if (legal.length === 0) return;
           const pick = legal[0];
           uci = `${pick.from}${pick.to}${pick.promotion || ''}`;
         }
 
-        const m = chess.move({
+        // Wait at least 600ms so player's move animation finishes cleanly before Coach responds!
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < 600) {
+          await new Promise((r) => setTimeout(r, 600 - elapsed));
+        }
+
+        const chessAfter = new Chess(currentFen);
+        const m = chessAfter.move({
           from: uci.slice(0, 2),
           to: uci.slice(2, 4),
           promotion: uci.length > 4 ? uci[4] : undefined,
@@ -182,8 +296,11 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
         if (!m) return;
 
         chessSounds.playFromSan(m.san);
-        const nextFen = chess.fen();
-        const evAfter = await engineRef.current.evaluate(nextFen, Math.min(8, cfg.depth + 2));
+        const nextFen = chessAfter.fen();
+        const evAfter = await engineRef.current.evaluate(
+          nextFen,
+          Math.min(10, cfg.depth + 2)
+        );
 
         const nextSnap: GameSnapshot = {
           fen: nextFen,
@@ -200,26 +317,29 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
         });
         setCoachArrow({ from: m.from, to: m.to, color: 'blue' });
 
-        const overAfter = checkGameOver(chess);
+        const coachColor: 'w' | 'b' = pColor === 'w' ? 'b' : 'w';
+        const plan = extractCoachPlan(nextFen, evAfter.pv, coachColor);
+        setCoachPlanSteps(plan);
+
+        const overAfter = checkGameOver(chessAfter);
         if (overAfter) {
           setPhase('ended');
           setGameResultText(overAfter);
-          setCoachMessage(`I played ${m.san}. ${overAfter}`);
+          setCoachPlayText(`I played ${m.san}. ${overAfter}`);
         } else {
-          const ideas: string[] = [];
-          if (m.captured) ideas.push(`capturing your ${m.captured === 'p' ? 'pawn' : 'piece'}`);
-          else if (m.san === 'O-O' || m.san === 'O-O-O') ideas.push('getting my king safe');
-          else if (m.san.includes('+')) ideas.push('giving check');
-          else ideas.push('improving my piece activity');
-
-          setCoachMessage(
-            `I played ${m.san}, ${ideas[0]}. Your move as ${
-              pColor === 'w' ? 'White' : 'Black'
-            }!`
+          const reason = describeCoachMoveReason(
+            chessBefore,
+            chessAfter,
+            m.san,
+            m.from,
+            m.to,
+            m.captured,
+            m.piece
           );
+          setCoachPlayText(`I played ${m.san}. ${reason}`);
         }
       } catch {
-        setCoachMessage('Your move!');
+        setCoachPlayText('Your turn!');
       } finally {
         setCoachThinking(false);
       }
@@ -252,15 +372,20 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     setHintUci(null);
     setDangerSquares([]);
     setCoachArrow(null);
+    setShowPlanArrows(false);
+    setPlayerAssessment(null);
+    setCoachPlanSteps([]);
+    setCoachDecisionNote(null);
     setGameResultText(null);
+    setActiveTab('plans');
     setPhase('playing');
 
     if (resolvedColor === 'b') {
-      setCoachMessage('You are Black. Coach makes the first move!');
+      setCoachPlayText('You are Black. Coach makes the first move!');
       makeCoachMove(INITIAL_FEN, 'b', strength);
     } else {
-      setCoachMessage(
-        'Game on! You are White. Make your opening move on the board.'
+      setCoachPlayText(
+        "Your turn. You're White—make your opening move on the board!"
       );
     }
   };
@@ -292,29 +417,47 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
       setHintUci(null);
       setDangerSquares([]);
       setCoachArrow(null);
+      setShowPlanArrows(false);
 
       const nextFen = chess.fen();
       const evalBefore = latestSnap.evalAfter;
 
-      // Evaluate player's move quickly for blunder interception
       setCoachThinking(true);
       try {
         const evalAfter = engineRef.current
-          ? await engineRef.current.evaluate(nextFen, 8)
+          ? await engineRef.current.evaluate(nextFen, 9)
           : evalBefore;
 
         const winBefore = evalToWinProb(evalBefore, playerColor);
         const winAfter = evalToWinProb(evalAfter, playerColor);
         const winLoss = Math.max(0, winBefore - winAfter);
+        const bestSan = uciToSanLine(currentFen, [evalBefore.bestMove], 1)[0] || '';
 
         const isBlunder = winLoss >= 14;
+        const isMistake = winLoss >= 7;
+        const isBest =
+          move.from + move.to + (move.promotion || '') === evalBefore.bestMove ||
+          winLoss <= 0.5;
+
         const classification: MoveClassification = isBlunder
           ? 'blunder'
-          : winLoss >= 7
+          : isMistake
           ? 'mistake'
-          : move.from + move.to + (move.promotion || '') === evalBefore.bestMove
+          : isBest
           ? 'best'
           : 'good';
+
+        if (isBest) {
+          setPlayerAssessment(`${move.san} is the top move!`);
+        } else if (winLoss <= 3.5) {
+          setPlayerAssessment(
+            `${move.san} is fine.${bestSan && bestSan !== move.san ? ` ${bestSan} was slightly better.` : ''}`
+          );
+        } else if (!isBlunder) {
+          setPlayerAssessment(
+            `${move.san} is a slight slip.${bestSan ? ` ${bestSan} was stronger.` : ''}`
+          );
+        }
 
         const playerSnap: GameSnapshot = {
           fen: nextFen,
@@ -334,14 +477,12 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
         if (over) {
           setPhase('ended');
           setGameResultText(over);
-          setCoachMessage(`You played ${move.san}. ${over}`);
+          setCoachPlayText(`You played ${move.san}. ${over}`);
           setCoachThinking(false);
           return;
         }
 
-        // Socratic Blunder Interception!
         if (interceptBlunders && isBlunder) {
-          const bestLine = uciToSanLine(currentFen, [evalBefore.bestMove], 1);
           const refLine = uciToSanLine(nextFen, evalAfter.pv, 1);
           const explanation = generateCoachExplanation({
             classification: 'blunder',
@@ -354,7 +495,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
             color: playerColor,
             fenBefore: currentFen,
             fenAfter: nextFen,
-            bestMoveSan: bestLine[0] || '',
+            bestMoveSan: bestSan,
             evalBefore,
             evalAfter,
             winProbBefore: winBefore,
@@ -370,13 +511,13 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
             evalAfter,
             refutationSan: refLine[0] || '',
             refutationUci: evalAfter.bestMove || '',
-            bestMoveSan: bestLine[0] || '',
+            bestMoveSan: bestSan,
             bestMoveUci: evalBefore.bestMove || '',
             explanation,
             showRefutation: false,
           });
-          setCoachMessage(
-            `Hold on! Look closely at ${move.san}. Why is this risky? Try taking it back, or ask me what I can play!`
+          setCoachPlayText(
+            `Hold on! Look closely at ${move.san}. What can I play now?`
           );
           setCoachThinking(false);
           return;
@@ -403,26 +544,27 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     ]
   );
 
-  // Blunder recovery actions
   const handleTakeBack = () => {
     if (snapshots.length <= 1 || coachThinking) return;
+    setShowPlanArrows(false);
+    setCoachDecisionNote(null);
     if (interceptedMove) {
-      // Revert just the intercepted move
       setSnapshots((prev) => prev.slice(0, -1));
       setViewIdx(snapshots.length - 2);
       setInterceptedMove(null);
       setHintUci(null);
       setCoachArrow(null);
-      setCoachMessage('Move taken back! Find a stronger continuation.');
+      setPlayerAssessment(null);
+      setCoachPlayText('Move taken back! Find a stronger continuation.');
       return;
     }
-    // Normal take back: revert both Coach + Player move
     const removeCount = snapshots.length >= 3 ? 2 : 1;
     setSnapshots((prev) => prev.slice(0, -removeCount));
     setViewIdx(Math.max(0, snapshots.length - 1 - removeCount));
     setCoachArrow(null);
     setHintUci(null);
-    setCoachMessage('Taken back! Your turn.');
+    setPlayerAssessment(null);
+    setCoachPlayText('Taken back! Your turn.');
   };
 
   const handleContinueAfterBlunder = async () => {
@@ -434,7 +576,6 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     await makeCoachMove(fen, playerColor, strength);
   };
 
-  // Socratic Coach Helper Pills
   const handleGiveHint = async () => {
     if (phase !== 'playing' || coachThinking) return;
     setCoachThinking(true);
@@ -445,7 +586,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
       if (ev.bestMove) {
         setHintUci(ev.bestMove);
         const san = uciToSanLine(latestSnap.fen, [ev.bestMove], 1)[0];
-        setCoachMessage(
+        setCoachDecisionNote(
           `Hint: Look at ${san || ev.bestMove}—I drew a green arrow on the board for you.`
         );
       }
@@ -469,9 +610,9 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     }
     setDangerSquares(attacked);
     if (attacked.length === 0) {
-      setCoachMessage('Good news—none of your major or minor pieces are under direct attack right now.');
+      setCoachDecisionNote('None of your major or minor pieces are under direct attack right now.');
     } else {
-      setCoachMessage(
+      setCoachDecisionNote(
         `Watch out! Your piece(s) on ${attacked.map((a) => a.square).join(', ')} are under attack (highlighted in red).`
       );
     }
@@ -481,16 +622,38 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     const wp = evalToWinProb(latestSnap.evalAfter, playerColor);
     const label = formatEvalLabel(latestSnap.evalAfter);
     if (wp >= 62) {
-      setCoachMessage(`You are clearly better (${label})! Keep your pieces active and stay alert.`);
+      setCoachDecisionNote(`You are clearly better (${label})! Keep your pieces active.`);
     } else if (wp <= 38) {
-      setCoachMessage(`Coach has the edge (${label}). Look for active defense and counterplay!`);
+      setCoachDecisionNote(`Coach has the advantage (${label}). Look for active counterplay!`);
     } else {
-      setCoachMessage(`The position is roughly equal (${label}). Fight for key squares!`);
+      setCoachDecisionNote(`The position is roughly equal (${label}).`);
+    }
+  };
+
+  const handleHowCanIStopIt = async () => {
+    if (!engineRef.current) return;
+    setCoachThinking(true);
+    try {
+      const ev = await engineRef.current.evaluate(latestSnap.fen, 10);
+      if (ev.bestMove) {
+        setHintUci(ev.bestMove);
+        const san = uciToSanLine(latestSnap.fen, [ev.bestMove], 1)[0];
+        setCoachDecisionNote(
+          `To counter my plan, play ${san || ev.bestMove} (shown with a green arrow) to challenge my idea immediately!`
+        );
+      }
+    } finally {
+      setCoachThinking(false);
     }
   };
 
   const arrows: BoardArrow[] = [];
   if (coachArrow) arrows.push(coachArrow);
+  if (showPlanArrows) {
+    coachPlanSteps.forEach((step) => {
+      arrows.push({ from: step.from, to: step.to, color: 'amber' });
+    });
+  }
   if (interceptedMove?.showRefutation && interceptedMove.refutationUci.length >= 4) {
     arrows.push({
       from: interceptedMove.refutationUci.slice(0, 2),
@@ -499,9 +662,21 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     });
   }
 
+  // Build 2-column move pairs for Moves tab
+  const movePairs: { num: number; white?: string; black?: string; wIdx?: number; bIdx?: number }[] = [];
+  for (let i = 1; i < snapshots.length; i += 2) {
+    movePairs.push({
+      num: Math.ceil(i / 2),
+      white: snapshots[i]?.san || undefined,
+      wIdx: i,
+      black: snapshots[i + 1]?.san || undefined,
+      bIdx: i + 1,
+    });
+  }
+
   return (
     <main className="studio-workspace">
-      {/* Left Column: Board + EvalBar + Transport */}
+      {/* Left Column: Board + EvalBar + Circular Transport */}
       <section className="board-stage">
         <div className="player-banner">
           <div className="pb-left">
@@ -558,6 +733,8 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
           <span className="pb-acc">
             {interceptedMove
               ? 'Waiting for you to decide'
+              : phase === 'playing'
+              ? `Your turn. You're ${playerColor === 'w' ? 'White' : 'Black'}.`
               : `Move ${Math.ceil(viewIdx / 2)}`}
           </span>
         </div>
@@ -592,7 +769,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
         </div>
       </section>
 
-      {/* Right Column: Setup OR Active Socratic Coaching */}
+      {/* Right Column: Setup OR study.chess-style Moves | Plans | Opening */}
       <section className="review-panel">
         <div className="opening-banner">
           <Bot size={16} className="opening-icon" />
@@ -646,14 +823,17 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
               </div>
             </div>
 
-            <label className="sw-card clickable" style={{ flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
+            <label
+              className="sw-card clickable"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: '10px' }}
+            >
               <input
                 type="checkbox"
                 checked={interceptBlunders}
                 onChange={(e) => setInterceptBlunders(e.target.checked)}
               />
               <span style={{ fontSize: '13.5px', fontWeight: 600 }}>
-                Stop me when I make a mistake and help me fix it
+                Ask me questions, and stop me when I make a mistake
               </span>
             </label>
 
@@ -668,49 +848,78 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
           </div>
         ) : (
           <div className="review-tab-content">
-            {/* Coach Commentary Card */}
-            <div
-              className="coach-card"
-              style={{
-                borderLeft: `4px solid ${
-                  interceptedMove ? '#ef5350' : phase === 'ended' ? '#81b64c' : '#5dade2'
-                }`,
-              }}
-            >
-              <div className="coach-header">
-                <div className="coach-avatar">
-                  {interceptedMove ? (
-                    <AlertTriangle size={20} color="#ef5350" />
-                  ) : (
-                    <span className="coach-symbol">♞</span>
-                  )}
-                </div>
-                <div className="coach-title-group">
-                  <span className="coach-name">
-                    {interceptedMove
-                      ? 'Wait — Check That Move!'
-                      : phase === 'ended'
-                      ? 'Game Complete'
-                      : 'Live Coach'}
-                  </span>
-                  <span className="coach-sub">
-                    {gameResultText || `${STRENGTH_DEPTH[strength].label} Coach`}
-                  </span>
-                </div>
-              </div>
-              <div className="coach-bubble">
-                <p>{coachMessage}</p>
-              </div>
+            {/* 3 Tabs: Moves | Plans | Opening */}
+            <div className="panel-tabs" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+              <button
+                type="button"
+                className={`panel-tab ${activeTab === 'moves' ? 'active' : ''}`}
+                onClick={() => setActiveTab('moves')}
+              >
+                <ListTree size={14} /> Moves
+              </button>
+              <button
+                type="button"
+                className={`panel-tab ${activeTab === 'plans' ? 'active' : ''}`}
+                onClick={() => setActiveTab('plans')}
+              >
+                <Swords size={14} /> Plans
+              </button>
+              <button
+                type="button"
+                className={`panel-tab ${activeTab === 'opening' ? 'active' : ''}`}
+                onClick={() => setActiveTab('opening')}
+              >
+                <BookOpen size={14} /> Opening
+              </button>
+            </div>
+
+            {/* 4 Ask Your Coach Pills */}
+            <div className="ask-coach-pills">
+              <button
+                type="button"
+                className="dir-pill"
+                disabled={phase !== 'playing' || coachThinking}
+                onClick={handleGiveHint}
+              >
+                Give me a hint
+              </button>
+              <button
+                type="button"
+                className="dir-pill"
+                disabled={phase !== 'playing'}
+                onClick={handleWhatsInDanger}
+              >
+                What’s in danger?
+              </button>
+              <button
+                type="button"
+                className="dir-pill"
+                disabled={coachPlanSteps.length === 0}
+                onClick={() => {
+                  setActiveTab('plans');
+                  setShowPlanArrows((v) => !v);
+                }}
+              >
+                Show me plans
+              </button>
+              <button
+                type="button"
+                className="dir-pill"
+                onClick={handleWhosBetter}
+              >
+                Who’s better?
+              </button>
             </div>
 
             {/* Blunder Interception Recovery Panel */}
             {interceptedMove ? (
               <div className="sw-card" style={{ borderColor: '#ef5350' }}>
                 <div className="sw-title">
-                  <ShieldAlert size={16} color="#ef5350" />
-                  What would you like to do?
+                  <AlertTriangle size={16} color="#ef5350" />
+                  Hold on! Look at {interceptedMove.san} again
                 </div>
-                <div className="lesson-controls-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <p>{coachPlayText}</p>
+                <div className="lesson-controls-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: '6px' }}>
                   <button
                     type="button"
                     className="btn-secondary"
@@ -718,7 +927,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                       setInterceptedMove((prev) =>
                         prev ? { ...prev, showRefutation: true } : null
                       );
-                      setCoachMessage(interceptedMove.explanation);
+                      setCoachPlayText(interceptedMove.explanation);
                     }}
                   >
                     <HelpCircle size={14} /> I don’t see it
@@ -729,19 +938,15 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                     onClick={() => {
                       if (interceptedMove.bestMoveUci) {
                         setHintUci(interceptedMove.bestMoveUci);
-                        setCoachMessage(
-                          `${interceptedMove.bestMoveSan} was much better (shown in green). Take back your move to play it!`
+                        setCoachPlayText(
+                          `${interceptedMove.bestMoveSan} was much better (shown in green).`
                         );
                       }
                     }}
                   >
                     <Lightbulb size={14} /> Show better move
                   </button>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={handleTakeBack}
-                  >
+                  <button type="button" className="btn-primary" onClick={handleTakeBack}>
                     <Undo2 size={14} /> Take it back
                   </button>
                   <button
@@ -749,63 +954,134 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                     className="btn-secondary"
                     onClick={handleContinueAfterBlunder}
                   >
-                    <Play size={14} /> Play on anyway
+                    <Play size={14} /> Play on
                   </button>
                 </div>
               </div>
             ) : (
-              /* Ask Your Coach Socratic Pills */
-              <div className="sw-card">
-                <div className="sw-title">
-                  <Sparkles size={15} /> Ask your coach
-                </div>
-                <div className="depth-pills" style={{ flexWrap: 'wrap', gap: '6px' }}>
-                  <button
-                    type="button"
-                    className="dir-pill"
-                    disabled={phase !== 'playing' || coachThinking}
-                    onClick={handleGiveHint}
-                  >
-                    Give me a hint
-                  </button>
-                  <button
-                    type="button"
-                    className="dir-pill"
-                    disabled={phase !== 'playing'}
-                    onClick={handleWhatsInDanger}
-                  >
-                    What’s in danger?
-                  </button>
-                  <button
-                    type="button"
-                    className="dir-pill"
-                    onClick={handleWhosBetter}
-                  >
-                    Who’s better?
-                  </button>
-                </div>
-              </div>
+              <>
+                {/* TAB 1: PLANS (Default — study.chess style!) */}
+                {activeTab === 'plans' && (
+                  <div className="plans-scroll-col">
+                    {playerAssessment && (
+                      <div className="assessment-line">{playerAssessment}</div>
+                    )}
+
+                    <div className="coach-card" style={{ borderLeft: '4px solid #2563eb' }}>
+                      <div className="coach-header">
+                        <div className="coach-avatar">
+                          <span className="coach-symbol">♞</span>
+                        </div>
+                        <div className="coach-title-group">
+                          <span className="coach-name">
+                            {gameResultText ? 'Game Over' : 'Coach Move'}
+                          </span>
+                          <span className="coach-sub">
+                            {coachThinking ? 'Calculating...' : `${STRENGTH_DEPTH[strength].label} Coach`}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="coach-bubble">
+                        <p>{coachPlayText}</p>
+                      </div>
+                    </div>
+
+                    {coachPlanSteps.length > 0 && (
+                      <div className="sw-card">
+                        <div className="sw-title">
+                          <Sparkles size={15} /> Coach’s Plan
+                        </div>
+                        <div className="coach-plan-list">
+                          {coachPlanSteps.map((step, idx) => (
+                            <div key={idx} className="coach-plan-row">
+                              <span className="plan-san">{step.san}</span>
+                              <span className="plan-reason">{step.reason}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="plan-action-pills">
+                          <button
+                            type="button"
+                            className={`dir-pill ${showPlanArrows ? 'active' : ''}`}
+                            onClick={() => setShowPlanArrows((v) => !v)}
+                          >
+                            <Eye size={12} /> Show my plan on the board
+                          </button>
+                          <button
+                            type="button"
+                            className="dir-pill"
+                            disabled={phase !== 'playing' || coachThinking}
+                            onClick={handleHowCanIStopIt}
+                          >
+                            <Shield size={12} /> How can I stop it?
+                          </button>
+                          <button
+                            type="button"
+                            className="dir-pill"
+                            onClick={() =>
+                              setCoachDecisionNote(
+                                `Evaluated to depth ${latestSnap.evalAfter.depth} (${formatEvalLabel(
+                                  latestSnap.evalAfter
+                                )}). This line keeps the most active squares and threats.`
+                              )
+                            }
+                          >
+                            <HelpCircle size={12} /> How did you decide?
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {coachDecisionNote && (
+                      <div className="takeaway-box">{coachDecisionNote}</div>
+                    )}
+                  </div>
+                )}
+
+                {/* TAB 2: MOVES */}
+                {activeTab === 'moves' && (
+                  <div className="movelist-container">
+                    <div className="movelist-scroll">
+                      {movePairs.map((pair) => (
+                        <div key={pair.num} className="move-pair-row">
+                          <span className="move-num">{pair.num}.</span>
+                          <button
+                            type="button"
+                            className={`move-cell ${viewIdx === pair.wIdx ? 'active' : ''}`}
+                            onClick={() => pair.wIdx && setViewIdx(pair.wIdx)}
+                          >
+                            {pair.white || ''}
+                          </button>
+                          <button
+                            type="button"
+                            className={`move-cell ${viewIdx === pair.bIdx ? 'active' : ''}`}
+                            onClick={() => pair.bIdx && setViewIdx(pair.bIdx)}
+                          >
+                            {pair.black || ''}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 3: OPENING */}
+                {activeTab === 'opening' && (
+                  <div className="sw-card">
+                    <div className="sw-title">
+                      <BookOpen size={15} /> {openingInfo.eco} · {openingInfo.openingName}
+                    </div>
+                    <p>
+                      {openingInfo.bookPlies > 0
+                        ? `You followed ${openingInfo.bookPlies} plies of established theory in the ${openingInfo.openingName}.`
+                        : 'Play a few moves to identify the opening system.'}
+                    </p>
+                  </div>
+                )}
+              </>
             )}
 
-            {/* Move History Pills */}
-            <div className="lesson-steps-list" style={{ maxHeight: '180px' }}>
-              <div className="lesson-steps-title">Game Moves</div>
-              <div className="your-line-pills" style={{ flexWrap: 'wrap' }}>
-                {snapshots.slice(1).map((s, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`line-move-pill ${viewIdx === idx + 1 ? 'active' : ''}`}
-                    onClick={() => setViewIdx(idx + 1)}
-                  >
-                    {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}.` : ''}
-                    {s.san}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Actions */}
+            {/* Bottom Controls */}
             <div className="lesson-controls-grid" style={{ marginTop: 'auto' }}>
               <button
                 type="button"
@@ -821,8 +1097,8 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                 disabled={phase !== 'playing'}
                 onClick={() => {
                   setPhase('ended');
-                  setGameResultText('You resigned. Better luck next game!');
-                  setCoachMessage('Game over—review the moves or start a new game!');
+                  setGameResultText('You resigned.');
+                  setCoachPlayText('Game over—review the moves or start a new game!');
                 }}
               >
                 <Flag size={14} /> Resign
@@ -833,6 +1109,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                 onClick={() => {
                   setPhase('setup');
                   setInterceptedMove(null);
+                  setShowPlanArrows(false);
                 }}
               >
                 <RotateCcw size={14} /> New game
