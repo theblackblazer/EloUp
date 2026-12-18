@@ -1139,6 +1139,59 @@ textarea {
   transform: translateY(-2px);
 }
 
+.hero-btn-outline {
+  background: #ffffff;
+  color: #141413;
+  border: 2px solid #141413;
+  border-radius: 999px;
+  padding: 13px 22px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s, transform 0.12s;
+}
+
+.hero-btn-outline:hover {
+  background: var(--bg-elevated);
+  transform: translateY(-2px);
+}
+
+.coach-spotlight-banner {
+  margin-top: 22px;
+  background: #fefce8;
+  border: 2px solid #141413;
+  border-radius: 14px;
+  padding: 22px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.csb-left {
+  flex: 1;
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.csb-left h3 {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.csb-left p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 .hero-quick-links {
   display: flex;
   flex-wrap: wrap;

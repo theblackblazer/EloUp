@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   BookOpen,
+  Bot,
   Crown,
   GraduationCap,
   Sparkles,
@@ -122,7 +124,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         <div className="hero-content">
           <div className="hero-eyebrow">
             <span className="hero-dot" />
-            <span>CHESS.COM GAME REVIEW · 24 MASTER OPENINGS · COACH ACADEMY</span>
+            <span>PLAY YOUR COACH · CHESS.COM GAME REVIEW · 24 MASTER OPENINGS</span>
           </div>
 
           <h1 className="hero-title">
@@ -132,15 +134,25 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           </h1>
 
           <p className="hero-subtitle">
-            Fetch any Chess.com game for deep move-by-move coaching, study 24
-            classic openings with interactive drills, and master middlegame &amp;
-            endgame plans.
+            Play live against a Socratic Coach that catches your blunders and
+            explains its plans, review any Chess.com game, and master 24 classic
+            openings interactively.
           </p>
 
           <div className="hero-cta-row">
             <button
               type="button"
               className="hero-btn-gold"
+              onClick={() => onNavigate('play')}
+            >
+              <Bot size={18} />
+              Play Your Coach
+              <ArrowRight size={17} />
+            </button>
+
+            <button
+              type="button"
+              className="hero-btn-ink"
               onClick={() => onNavigate('review')}
             >
               <BarChart3 size={18} />
@@ -150,20 +162,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
             <button
               type="button"
-              className="hero-btn-ink"
+              className="hero-btn-outline"
               onClick={() => onNavigate('learn')}
             >
               <GraduationCap size={18} />
-              Explore 24 Openings
-              <ArrowRight size={17} />
+              24 Openings
             </button>
           </div>
 
           <div className="hero-quick-links">
             <span>Or jump into:</span>
-            <button type="button" onClick={() => onNavigate('play')}>
-              Play Your Coach
-            </button>
             <button type="button" onClick={() => onNavigate('fundamentals')}>
               <Sparkles size={13} /> Fundamentals
             </button>
@@ -183,9 +191,25 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           <button
             type="button"
             className="home-feature-card"
+            onClick={() => onNavigate('play')}
+          >
+            <div className="hfc-badge gold">01 · PLAY YOUR COACH</div>
+            <h3>Live Socratic Coaching</h3>
+            <p>
+              Play against a Coach that explains its moves, shares its next
+              plan, and stops you when you blunder so you can spot the refutation.
+            </p>
+            <span className="hfc-link">
+              Play Your Coach <ArrowRight size={15} />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="home-feature-card"
             onClick={() => onNavigate('review')}
           >
-            <div className="hfc-badge gold">01 · GAME REVIEW</div>
+            <div className="hfc-badge ink">02 · GAME REVIEW</div>
             <h3>Instant Chess.com Analysis</h3>
             <p>
               Enter any username, pick a game, and get move-by-move classifications,
@@ -201,7 +225,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             className="home-feature-card"
             onClick={() => onNavigate('learn')}
           >
-            <div className="hfc-badge ink">02 · 24 OPENINGS</div>
+            <div className="hfc-badge blue">03 · 24 OPENINGS</div>
             <h3>5-Part Opening Studio</h3>
             <p>
               Learn Core Moves, Your Style variations, Traps &amp; Punishments,
@@ -217,7 +241,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             className="home-feature-card"
             onClick={() => onNavigate('fundamentals')}
           >
-            <div className="hfc-badge blue">03 · ACADEMY</div>
+            <div className="hfc-badge ink">04 · ACADEMY</div>
             <h3>Fundamentals, Middlegame &amp; Endgame</h3>
             <p>
               Master center control, the Greek Gift sacrifice, knight forks,
@@ -226,6 +250,28 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <span className="hfc-link">
               Start Learning <ArrowRight size={15} />
             </span>
+          </button>
+        </div>
+
+        {/* Coach Blunder-Interception Spotlight */}
+        <div className="coach-spotlight-banner">
+          <div className="csb-left">
+            <span className="hfc-badge gold">
+              <AlertTriangle size={12} style={{ marginRight: '4px' }} /> LIVE BLUNDER INTERCEPTION
+            </span>
+            <h3>“Hold on! Look at that move again. What can I play now?”</h3>
+            <p>
+              In <strong>Play Your Coach</strong>, your Coach doesn’t just silently
+              punish mistakes—it pauses the game, lets you spot the tactical refutation
+              on the board, and helps you find a stronger move.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="hero-btn-ink"
+            onClick={() => onNavigate('play')}
+          >
+            Try Play Your Coach <ArrowRight size={16} />
           </button>
         </div>
       </section>
