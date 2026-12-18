@@ -3,7 +3,6 @@ import { Chess, type Square } from 'chess.js';
 import {
   AlertTriangle,
   BookOpen,
-  Bot,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -15,7 +14,6 @@ import {
   Play,
   RotateCcw,
   Shield,
-  Sparkles,
   Swords,
   Undo2,
   Volume2,
@@ -770,18 +768,26 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
       </section>
 
       {/* Right Column: Setup OR study.chess-style Moves | Plans | Opening */}
-      <section className="review-panel">
-        <div className="opening-banner">
-          <Bot size={16} className="opening-icon" />
-          <span className="opening-name">Play Your Coach</span>
+      <section className="review-panel play-coach-panel">
+        <div className="pc-top-header">
+          <div className="pc-status-title">
+            {phase === 'setup'
+              ? 'Play Your Coach'
+              : interceptBlunders && interceptedMove
+              ? `Hold on — look at ${interceptedMove.san}`
+              : phase === 'ended'
+              ? gameResultText || 'Game Over'
+              : coachThinking
+              ? 'Coach is thinking...'
+              : `Your turn. You're ${playerColor === 'w' ? 'White' : 'Black'}.`}
+          </div>
           <button
             type="button"
             className={`btn-icon ${voiceEnabled ? 'active-icon' : ''}`}
-            style={{ marginLeft: 'auto' }}
             onClick={onToggleVoice}
             title={voiceEnabled ? 'Mute voice' : 'Read coach commentary'}
           >
-            {voiceEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            {voiceEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
           </button>
         </div>
 
@@ -847,68 +853,71 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
             </button>
           </div>
         ) : (
-          <div className="review-tab-content">
-            {/* 3 Tabs: Moves | Plans | Opening */}
-            <div className="panel-tabs" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          <div className="review-tab-content" style={{ gap: '14px' }}>
+            {/* Clean Segmented Tabs: Moves | Plans | Opening */}
+            <div className="pc-tabs-bar">
               <button
                 type="button"
-                className={`panel-tab ${activeTab === 'moves' ? 'active' : ''}`}
+                className={`pc-tab-btn ${activeTab === 'moves' ? 'active' : ''}`}
                 onClick={() => setActiveTab('moves')}
               >
                 <ListTree size={14} /> Moves
               </button>
               <button
                 type="button"
-                className={`panel-tab ${activeTab === 'plans' ? 'active' : ''}`}
+                className={`pc-tab-btn ${activeTab === 'plans' ? 'active' : ''}`}
                 onClick={() => setActiveTab('plans')}
               >
                 <Swords size={14} /> Plans
               </button>
               <button
                 type="button"
-                className={`panel-tab ${activeTab === 'opening' ? 'active' : ''}`}
+                className={`pc-tab-btn ${activeTab === 'opening' ? 'active' : ''}`}
                 onClick={() => setActiveTab('opening')}
               >
                 <BookOpen size={14} /> Opening
               </button>
             </div>
 
-            {/* 4 Ask Your Coach Pills */}
-            <div className="ask-coach-pills">
-              <button
-                type="button"
-                className="dir-pill"
-                disabled={phase !== 'playing' || coachThinking}
-                onClick={handleGiveHint}
-              >
-                Give me a hint
-              </button>
-              <button
-                type="button"
-                className="dir-pill"
-                disabled={phase !== 'playing'}
-                onClick={handleWhatsInDanger}
-              >
-                What’s in danger?
-              </button>
-              <button
-                type="button"
-                className="dir-pill"
-                disabled={coachPlanSteps.length === 0}
-                onClick={() => {
-                  setActiveTab('plans');
-                  setShowPlanArrows((v) => !v);
-                }}
-              >
-                Show me plans
-              </button>
-              <button
-                type="button"
-                className="dir-pill"
-                onClick={handleWhosBetter}
-              >
-                Who’s better?
-              </button>
+            {/* Ask Your Coach Pills */}
+            <div className="pc-ask-section">
+              <div className="pc-micro-label">ASK YOUR COACH</div>
+              <div className="ask-coach-pills">
+                <button
+                  type="button"
+                  className="pc-pill-btn"
+                  disabled={phase !== 'playing' || coachThinking}
+                  onClick={handleGiveHint}
+                >
+                  Give me a hint
+                </button>
+                <button
+                  type="button"
+                  className="pc-pill-btn"
+                  disabled={phase !== 'playing'}
+                  onClick={handleWhatsInDanger}
+                >
+                  What’s in danger?
+                </button>
+                <button
+                  type="button"
+                  className="pc-pill-btn"
+                  disabled={coachPlanSteps.length === 0}
+                  onClick={() => {
+                    setActiveTab('plans');
+                    setShowPlanArrows((v) => !v);
+                  }}
+                >
+                  Show me plans
+                </button>
+                <button
+                  type="button"
+                  className="pc-pill-btn"
+                  onClick={handleWhosBetter}
+                >
+                  Who’s better?
+                </button>
+              </div>
             </div>
 
             {/* Blunder Interception Recovery Panel */}
@@ -960,36 +969,21 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
               </div>
             ) : (
               <>
-                {/* TAB 1: PLANS (Default — study.chess style!) */}
+                {/* TAB 1: PLANS (Default — clean study.chess narrative!) */}
                 {activeTab === 'plans' && (
                   <div className="plans-scroll-col">
                     {playerAssessment && (
                       <div className="assessment-line">{playerAssessment}</div>
                     )}
 
-                    <div className="coach-card" style={{ borderLeft: '4px solid #2563eb' }}>
-                      <div className="coach-header">
-                        <div className="coach-avatar">
-                          <span className="coach-symbol">♞</span>
-                        </div>
-                        <div className="coach-title-group">
-                          <span className="coach-name">
-                            {gameResultText ? 'Game Over' : 'Coach Move'}
-                          </span>
-                          <span className="coach-sub">
-                            {coachThinking ? 'Calculating...' : `${STRENGTH_DEPTH[strength].label} Coach`}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="coach-bubble">
-                        <p>{coachPlayText}</p>
-                      </div>
+                    <div className="pc-narrative-block">
+                      <p className="pc-coach-speech">{coachPlayText}</p>
                     </div>
 
                     {coachPlanSteps.length > 0 && (
-                      <div className="sw-card">
-                        <div className="sw-title">
-                          <Sparkles size={15} /> Coach’s Plan
+                      <div className="pc-plan-block">
+                        <div className="pc-micro-label" style={{ marginBottom: '6px' }}>
+                          COACH’S PLAN
                         </div>
                         <div className="coach-plan-list">
                           {coachPlanSteps.map((step, idx) => (
@@ -1002,14 +996,14 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                         <div className="plan-action-pills">
                           <button
                             type="button"
-                            className={`dir-pill ${showPlanArrows ? 'active' : ''}`}
+                            className={`pc-pill-btn ${showPlanArrows ? 'active' : ''}`}
                             onClick={() => setShowPlanArrows((v) => !v)}
                           >
                             <Eye size={12} /> Show my plan on the board
                           </button>
                           <button
                             type="button"
-                            className="dir-pill"
+                            className="pc-pill-btn"
                             disabled={phase !== 'playing' || coachThinking}
                             onClick={handleHowCanIStopIt}
                           >
@@ -1017,7 +1011,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                           </button>
                           <button
                             type="button"
-                            className="dir-pill"
+                            className="pc-pill-btn"
                             onClick={() =>
                               setCoachDecisionNote(
                                 `Evaluated to depth ${latestSnap.evalAfter.depth} (${formatEvalLabel(
