@@ -4,6 +4,11 @@ import type { MoveClassification } from '../types/chess';
 import { CLASSIFICATION_META } from '../utils/classifications';
 import { ChessPiece } from './ChessPiece';
 
+export interface SquareHighlight {
+  square: string;
+  color: 'green' | 'red' | 'blue';
+}
+
 interface ChessBoardProps {
   fen: string;
   orientation: 'w' | 'b';
@@ -12,6 +17,7 @@ interface ChessBoardProps {
   bestMoveUci?: string | null;
   showBestArrow?: boolean;
   interactive?: boolean;
+  highlightSquares?: SquareHighlight[];
   onUserMove?: (from: string, to: string, promotion?: string) => void;
 }
 
@@ -34,6 +40,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   bestMoveUci,
   showBestArrow = true,
   interactive = true,
+  highlightSquares = [],
   onUserMove,
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -114,6 +121,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
             const isLegalTarget = legalTargets.has(sq);
             const isKingInCheck =
               piece?.type === 'k' && piece.color === chess.turn() && chess.inCheck();
+            const customHighlight = highlightSquares.find((h) => h.square === sq);
 
             return (
               <div
@@ -125,6 +133,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                   isLastFrom || isLastTo ? 'sq-last-move' : '',
                   isSelected ? 'sq-selected' : '',
                   isKingInCheck ? 'sq-check' : '',
+                  customHighlight ? `sq-hl-${customHighlight.color}` : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
