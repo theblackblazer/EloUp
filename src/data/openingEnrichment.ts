@@ -32,7 +32,7 @@ export interface LessonEnrichment {
 }
 
 export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
-  'beg-italian': {
+  'italian-game': {
     variations: [
       {
         name: 'Giuoco Piano (Mainline)',
@@ -72,7 +72,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['d3–d4', 'b2–b4', 'd6–d5'],
     },
   },
-  'beg-london': {
+  'london-system': {
     variations: [
       {
         name: 'Classical Pyramid',
@@ -174,7 +174,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['c6–c5', 'e6–e5', 'd4–d5'],
     },
   },
-  'beg-petrov': {
+  'petrovs-defense': {
     variations: [
       {
         name: 'Classical Petrov',
@@ -242,7 +242,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['c7–c5', 'e6–e5', 'b2–b4'],
     },
   },
-  'int-qgd': {
+  'queens-gambit-declined': {
     variations: [
       {
         name: 'Mainline Bg5',
@@ -276,7 +276,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['e3–e4', 'b2–b4–b5', 'c7–c5'],
     },
   },
-  'int-carokann': {
+  'caro-kann-defense': {
     variations: [
       {
         name: 'Classical (4...Bf5)',
@@ -310,7 +310,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['c6–c5', 'h2–h4–h5'],
     },
   },
-  'int-ruylopez': {
+  'ruy-lopez': {
     variations: [
       {
         name: 'Morphy Defense (Closed)',
@@ -378,7 +378,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['f2–f4', 'd7–d5'],
     },
   },
-  'int-french': {
+  'french-defense': {
     variations: [
       {
         name: 'Classical (3...Nf6 4.Bg5 Be7)',
@@ -412,7 +412,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['c7–c5', 'f7–f6', 'f2–f4–f5'],
     },
   },
-  'int-slav': {
+  'slav-defense': {
     variations: [
       {
         name: 'Mainline Slav (4...dxc4 5.a4 Bf5)',
@@ -446,7 +446,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['c6–c5', 'e6–e5', 'e2–e4'],
     },
   },
-  'adv-najdorf': {
+  'sicilian-defense': {
     variations: [
       {
         name: 'English Attack (6.Be3 e5)',
@@ -480,7 +480,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['d6–d5', 'b7–b5–b4', 'g2–g4–g5'],
     },
   },
-  'adv-kid': {
+  'kings-indian-defense': {
     variations: [
       {
         name: 'Classical Mar del Plata',
@@ -514,7 +514,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['f7–f5–f4', 'c4–c5'],
     },
   },
-  'adv-catalan': {
+  'catalan-opening': {
     variations: [
       {
         name: 'Open Catalan (4...dxc4)',
@@ -548,7 +548,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['e2–e4', 'a2–a4', 'c6–c5'],
     },
   },
-  'adv-english': {
+  'english-opening': {
     variations: [
       {
         name: 'Reversed Sicilian (g3 + Bg2)',
@@ -616,7 +616,7 @@ export const OPENING_ENRICHMENT: Record<string, LessonEnrichment> = {
       keyBreaks: ['d4–d5', 'c7–c5'],
     },
   },
-  'adv-nimzo': {
+  'nimzo-indian-defense': {
     variations: [
       {
         name: 'Rubinstein (4.e3 O-O 5.Bd3 d5)',

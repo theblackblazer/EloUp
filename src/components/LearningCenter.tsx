@@ -726,7 +726,7 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
                     onClick={() => setLevelFilter(lvl)}
                   >
                     {lvl === 'all'
-                      ? 'All Levels (18)'
+                      ? `All Levels (${OPENING_LESSONS.length})`
                       : lvl.charAt(0).toUpperCase() + lvl.slice(1)}
                   </button>
                 )
@@ -781,11 +781,7 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
                     <div className="opening-card-title">{lesson.title}</div>
                     <div className="opening-card-meta">
                       <span className="opening-eco">{lesson.eco}</span>
-                      <span>
-                        {lesson.level.charAt(0).toUpperCase() +
-                          lesson.level.slice(1)}{' '}
-                        · {lesson.playerColor === 'w' ? 'White' : 'Black'}
-                      </span>
+                      <span>{lesson.masterGames.toLocaleString()} games</span>
                     </div>
                   </div>
                 </button>

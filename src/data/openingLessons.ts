@@ -18,6 +18,7 @@ export interface OpeningLesson {
   level: LessonLevel;
   title: string;
   eco: string;
+  masterGames: number;
   playerColor: 'w' | 'b';
   tagline: string;
   introCoach: string;
@@ -28,818 +29,134 @@ export interface OpeningLesson {
 }
 
 export const OPENING_LESSONS: OpeningLesson[] = [
-  // ================= BEGINNER =================
+  // 1. Sicilian Defense — 71,308 games
   {
-    id: 'beg-italian',
-    level: 'beginner',
-    title: 'Italian Game: Giuoco Piano',
-    eco: 'C50',
-    playerColor: 'w',
-    tagline: 'Control the center, develop fast, and eye the weak f7 square.',
-    introCoach:
-      "Welcome to the Italian Game! This is one of the best openings for beginners—let's claim the center, develop our pieces toward f7, and castle early.",
-    completionCoach:
-      'Awesome job! You built a rock-solid Italian setup with center control, active pieces, and a safe king.',
-    steps: [
-      {
-        studentSan: 'e4',
-        prompt: 'Start by claiming the center with your king pawn.',
-        successCoach:
-          'Great start! e4 stakes out central space and opens lines for both your queen and bishop.',
-        opponentSan: 'e5',
-        opponentCoach: 'Black mirrors your move to fight for the center.',
-      },
-      {
-        studentSan: 'Nf3',
-        prompt: 'Develop your kingside knight and attack Black’s e5 pawn.',
-        successCoach:
-          'Clinical! Developing with a threat forces Black to defend while you gain a tempo.',
-        opponentSan: 'Nc6',
-        opponentCoach: 'Black defends e5 naturally with the knight.',
-      },
-      {
-        studentSan: 'Bc4',
-        prompt: 'Bring your bishop to c4, aiming directly at the vulnerable f7 square.',
-        successCoach:
-          'Spot on! f7 is only guarded by the Black king, making c4 the bishop’s dream square.',
-        opponentSan: 'Bc5',
-        opponentCoach: 'Black develops symmetrically to c5—this is the Giuoco Piano.',
-      },
-      {
-        studentSan: 'c3',
-        prompt: 'Prepare to build a strong pawn center with d4 by playing c3.',
-        successCoach:
-          'Smart preparation! c3 supports a future d4 push and gives your bishop a retreat on c2.',
-        opponentSan: 'Nf6',
-        opponentCoach: 'Black develops the knight and attacks your e4 pawn.',
-      },
-      {
-        studentSan: 'd3',
-        prompt: 'Solidify your e4 pawn calmly with d3.',
-        successCoach:
-          'Solid move! You protect e4 and open the diagonal for your dark-squared bishop.',
-        opponentSan: 'O-O',
-        opponentCoach: 'Black castles to safety.',
-      },
-      {
-        studentSan: 'O-O',
-        prompt: 'Now tuck your own king into safety by castling kingside.',
-        successCoach:
-          'Textbook! Your king is safe, your rook is ready for the center, and all your pieces work together.',
-      },
-    ],
-  },
-  {
-    id: 'beg-london',
-    level: 'beginner',
-    title: 'London System',
-    eco: 'D02',
-    playerColor: 'w',
-    tagline: 'A reliable, easy-to-learn pawn pyramid that works against almost anything.',
-    introCoach:
-      "Let's learn the London System! You'll build a super sturdy pawn triangle on d4, e3, and c3 while placing your dark-squared bishop on f4.",
-    completionCoach:
-      'Well played! You have the classic London pyramid—safe king, active bishop, and zero structural weaknesses.',
-    steps: [
-      {
-        studentSan: 'd4',
-        prompt: 'Open with the queen pawn to claim central space.',
-        successCoach:
-          'Strong start! d4 grabs central territory and opens the c1–h6 diagonal for your bishop.',
-        opponentSan: 'd5',
-        opponentCoach: 'Black responds symmetrically with d5.',
-      },
-      {
-        studentSan: 'Bf4',
-        prompt: 'Develop your dark-squared bishop to f4 before closing the pawn chain with e3.',
-        successCoach:
-          'Key London idea! Getting the bishop outside the pawn chain first keeps it active all game.',
-        opponentSan: 'Nf6',
-        opponentCoach: 'Black develops a knight toward the center.',
-      },
-      {
-        studentSan: 'e3',
-        prompt: 'Reinforce d4 with e3, starting your pawn pyramid.',
-        successCoach:
-          'Clean! Now d4 is rock solid and your light-squared bishop is ready to join the game.',
-        opponentSan: 'e6',
-        opponentCoach: 'Black plays e6 to support d5 and free the dark-squared bishop.',
-      },
-      {
-        studentSan: 'Nf3',
-        prompt: 'Develop your kingside knight to its best square, f3.',
-        successCoach:
-          'Natural and strong—Nf3 controls e5 and prepares kingside castling.',
-        opponentSan: 'c5',
-        opponentCoach: 'Black challenges your d4 center with c5.',
-      },
-      {
-        studentSan: 'c3',
-        prompt: 'Complete the London pyramid by playing c3 to keep d4 firmly supported.',
-        successCoach:
-          'Textbook London structure! Even if Black takes on d4, you can recapture with a pawn and stay solid.',
-      },
-    ],
-  },
-  {
-    id: 'beg-four-knights',
-    level: 'beginner',
-    title: 'Four Knights Game',
-    eco: 'C47',
-    playerColor: 'w',
-    tagline: 'Classical, balanced development—great for mastering fundamental principles.',
-    introCoach:
-      "The Four Knights Game teaches pure opening discipline: bring all four knights toward the center before launching any premature attacks.",
-    completionCoach:
-      'Great discipline! Every minor piece is active and your king is safely castled.',
-    steps: [
-      {
-        studentSan: 'e4',
-        prompt: 'Claim the center with e4.',
-        successCoach: 'Classic e4—opening lines for your pieces.',
-        opponentSan: 'e5',
-        opponentCoach: 'Black matches your central claim.',
-      },
-      {
-        studentSan: 'Nf3',
-        prompt: 'Develop your kingside knight and pressure e5.',
-        successCoach: 'Good! Your knight controls d4 and e5.',
-        opponentSan: 'Nc6',
-        opponentCoach: 'Black defends e5.',
-      },
-      {
-        studentSan: 'Nc3',
-        prompt: 'Bring out your queenside knight to c3.',
-        successCoach: 'Solid development—both knights now guard the center.',
-        opponentSan: 'Nf6',
-        opponentCoach: 'Black brings out the fourth knight!',
-      },
-      {
-        studentSan: 'Bb5',
-        prompt: 'Pin the c6 knight with Bb5 (the Spanish Four Knights).',
-        successCoach:
-          'Sharp! Bb5 pressures Black’s defender of e5 and prepares castling.',
-        opponentSan: 'Bb4',
-        opponentCoach: 'Black mirrors with Bb4.',
-      },
-      {
-        studentSan: 'O-O',
-        prompt: 'Castle kingside to protect your king and activate your rook.',
-        successCoach:
-          'Clinical! You’re castled, developed, and ready for the middlegame.',
-      },
-    ],
-  },
-  {
-    id: 'beg-scandinavian',
-    level: 'beginner',
-    title: 'Scandinavian Defense',
-    eco: 'B01',
-    playerColor: 'b',
-    tagline: 'Play as Black: immediately challenge e4 and get easy, active piece play.',
-    introCoach:
-      "The Scandinavian Defense is super direct for Black: we strike e4 on move 1, bring the queen safely to a5, and develop rapidly!",
-    completionCoach:
-      'Clean and active! Your bishop is outside the pawn chain, your knight is developed, and your queen sits safely on a5.',
-    setupMoves: ['e4'],
-    steps: [
-      {
-        studentSan: 'd5',
-        prompt: 'Strike White’s e4 pawn right away with d5!',
-        successCoach: 'Direct and fearless—forcing White to make a decision.',
-        opponentSan: 'exd5',
-        opponentCoach: 'White captures on d5.',
-      },
-      {
-        studentSan: 'Qxd5',
-        prompt: 'Recapture in the center with your queen.',
-        successCoach: 'Nice! Your queen is centralized, though it will soon step aside.',
-        opponentSan: 'Nc3',
-        opponentCoach: 'White develops Nc3 and attacks your queen.',
-      },
-      {
-        studentSan: 'Qa5',
-        prompt: 'Tuck your queen safely onto a5, pinning the c3 knight to the king!',
-        successCoach:
-          'Classic Qa5! From here your queen avoids attacks and eyes the queenside.',
-        opponentSan: 'd4',
-        opponentCoach: 'White takes central space with d4.',
-      },
-      {
-        studentSan: 'Nf6',
-        prompt: 'Develop your kingside knight to f6.',
-        successCoach: 'Great! Controlling e4 and d5.',
-        opponentSan: 'Nf3',
-        opponentCoach: 'White develops Nf3.',
-      },
-      {
-        studentSan: 'Bf5',
-        prompt: 'Develop your light-squared bishop to f5 before playing e6.',
-        successCoach:
-          'Textbook Scandinavian! Next you’ll play c6 and e6 with a rock-solid, harmonious position.',
-      },
-    ],
-  },
-  {
-    id: 'beg-petrov',
-    level: 'beginner',
-    title: 'Petrov Defense',
-    eco: 'C42',
-    playerColor: 'b',
-    tagline: 'Play as Black: a solid, symmetrical counter-attack against 1.e4 e5 2.Nf3.',
-    introCoach:
-      "Instead of passively defending e5, the Petrov Defense counter-attacks White's e4 pawn on move 2! Just remember to kick White's knight before grabbing back.",
-    completionCoach:
-      'Well played! You neutralized White’s opening initiative cleanly and equalized in the center.',
-    setupMoves: ['e4', 'e5', 'Nf3'],
-    steps: [
-      {
-        studentSan: 'Nf6',
-        prompt: 'Counter-attack White’s e4 pawn with Nf6!',
-        successCoach: 'Bold and solid! That’s the Petrov Defense.',
-        opponentSan: 'Nxe5',
-        opponentCoach: 'White captures your e5 pawn.',
-      },
-      {
-        studentSan: 'd6',
-        prompt: 'Important trick! Kick White’s knight with d6 first—don’t take e4 immediately!',
-        successCoach:
-          'Spot on! Taking e4 right away walks into Qe2, losing material. Pushing d6 first is essential.',
-        opponentSan: 'Nf3',
-        opponentCoach: 'White retreats the knight to f3.',
-      },
-      {
-        studentSan: 'Nxe4',
-        prompt: 'Now safely recapture the e4 pawn with your knight.',
-        successCoach: 'Clean! Material is equal and your knight sits actively on e4.',
-        opponentSan: 'd4',
-        opponentCoach: 'White claims the center with d4.',
-      },
-      {
-        studentSan: 'd5',
-        prompt: 'Anchor your e4 knight firmly with d5.',
-        successCoach:
-          'Rock-solid! Your knight is supported and you’re ready for Bd6 and O-O.',
-      },
-    ],
-  },
-  {
-    id: 'beg-qgd-black',
-    level: 'beginner',
-    title: "Queen's Gambit Declined (Solid)",
-    eco: 'D30',
-    playerColor: 'b',
-    tagline: 'Play as Black: defend d5 calmly and build a fortress against 1.d4.',
-    introCoach:
-      "When White plays 1.d4 and 2.c4, don't panic! Simply hold the center with d5 and e6, develop your pieces, and castle.",
-    completionCoach:
-      'Rock solid! Your king is safe, d5 is well-defended, and you avoided every early d4 trap.',
-    setupMoves: ['d4'],
-    steps: [
-      {
-        studentSan: 'd5',
-        prompt: 'Stake your claim in the center with d5.',
-        successCoach: 'Classic response—blocking White’s central advance.',
-        opponentSan: 'c4',
-        opponentCoach: 'White offers the Queen’s Gambit with c4.',
-      },
-      {
-        studentSan: 'e6',
-        prompt: 'Decline the gambit and keep d5 defended with e6.',
-        successCoach:
-          'Smart! If White takes on d5, you recapture with exd5 and stay strong in the center.',
-        opponentSan: 'Nc3',
-        opponentCoach: 'White develops Nc3, pressuring d5.',
-      },
-      {
-        studentSan: 'Nf6',
-        prompt: 'Add another defender to d5 by playing Nf6.',
-        successCoach: 'Natural and solid!',
-        opponentSan: 'Nf3',
-        opponentCoach: 'White develops Nf3.',
-      },
-      {
-        studentSan: 'Be7',
-        prompt: 'Develop your dark-squared bishop to e7 to prepare castling.',
-        successCoach: 'Calm and disciplined—preventing any Bg5 pin annoyance.',
-        opponentSan: 'e3',
-        opponentCoach: 'White plays e3.',
-      },
-      {
-        studentSan: 'O-O',
-        prompt: 'Castle kingside to complete your opening safety!',
-        successCoach:
-          'Great job! You’re safely castled and ready to break with ...c5 later.',
-      },
-    ],
-  },
-
-  // ================= INTERMEDIATE =================
-  {
-    id: 'int-qgd',
-    level: 'intermediate',
-    title: "Queen's Gambit Declined",
-    eco: 'D37',
-    playerColor: 'w',
-    tagline: 'Use the c4 flank pawn to undermine Black’s d5 center and seize space.',
-    introCoach:
-      "In the Queen's Gambit, we offer the c4 pawn to deflect Black's d5 pawn from the center. Let's apply classic pressure!",
-    completionCoach:
-      'Masterful! You’ve reached the classic QGD setup with pressure on d5 and smooth piece harmony.',
-    steps: [
-      {
-        studentSan: 'd4',
-        prompt: 'Start with d4 to control the center.',
-        successCoach: 'Strong central stake with d4.',
-        opponentSan: 'd5',
-        opponentCoach: 'Black blocks the center with d5.',
-      },
-      {
-        studentSan: 'c4',
-        prompt: 'Challenge Black’s d5 pawn immediately with c4!',
-        successCoach:
-          'That’s the Queen’s Gambit! If Black takes on c4, you’ll regain it easily with a bigger center.',
-        opponentSan: 'e6',
-        opponentCoach: 'Black declines the gambit, reinforcing d5 with e6.',
-      },
-      {
-        studentSan: 'Nc3',
-        prompt: 'Add more pressure to d5 and e4 by developing your knight to c3.',
-        successCoach: 'Great! The knight increases tension on the central squares.',
-        opponentSan: 'Nf6',
-        opponentCoach: 'Black develops and guards d5.',
-      },
-      {
-        studentSan: 'Bg5',
-        prompt: 'Pin the f6 knight to the queen with Bg5—the main threat in the QGD.',
-        successCoach:
-          'Clinical pin! Because the f6 knight defends d5, pinning it puts real pressure on Black’s center.',
-        opponentSan: 'Be7',
-        opponentCoach: 'Black breaks the pin calmly with Be7.',
-      },
-      {
-        studentSan: 'e3',
-        prompt: 'Support d4 and open the diagonal for your light-squared bishop with e3.',
-        successCoach:
-          'Solid and flexible—you keep the tension while preparing Nf3 and Bd3.',
-        opponentSan: 'O-O',
-        opponentCoach: 'Black castles.',
-      },
-      {
-        studentSan: 'Nf3',
-        prompt: 'Develop your kingside knight to f3 and get ready to castle.',
-        successCoach:
-          'Textbook QGD! You have harmonious development and rich middlegame plans.',
-      },
-    ],
-  },
-  {
-    id: 'int-carokann',
-    level: 'intermediate',
-    title: 'Caro-Kann Defense: Classical',
-    eco: 'B18',
-    playerColor: 'b',
-    tagline: 'Play as Black: a super-solid structure where your light-squared bishop stays active.',
-    introCoach:
-      "You're playing Black in the Caro-Kann! Unlike the French Defense, we'll get our light-squared bishop out to f5 for an ultra-solid middlegame.",
-    completionCoach:
-      'Fantastic! Your bishop is safely tucked on g6, your pawn structure is rock-solid, and you have zero weaknesses.',
-    setupMoves: ['e4'],
-    steps: [
-      {
-        studentSan: 'c6',
-        prompt: 'White opened with 1.e4. Prepare ...d5 without blocking your c8 bishop by playing c6.',
-        successCoach:
-          'Signature Caro-Kann! c6 supports d5 while keeping the c8–h3 diagonal wide open.',
-        opponentSan: 'd4',
-        opponentCoach: 'White grabs the full center with d4.',
-      },
-      {
-        studentSan: 'd5',
-        prompt: 'Strike the center immediately with d5.',
-        successCoach: 'Strong central challenge—White must decide how to handle the tension.',
-        opponentSan: 'Nc3',
-        opponentCoach: 'White defends e4 with the knight.',
-      },
-      {
-        studentSan: 'dxe4',
-        prompt: 'Capture on e4 to open lines for your pieces.',
-        successCoach: 'Clean exchange! Now White’s knight has to move into the center.',
-        opponentSan: 'Nxe4',
-        opponentCoach: 'White recaptures with the knight.',
-      },
-      {
-        studentSan: 'Bf5',
-        prompt: 'Develop your light-squared bishop to f5, attacking White’s centralized knight!',
-        successCoach:
-          'The point of the Caro-Kann! You gain a tempo on the knight before playing e6.',
-        opponentSan: 'Ng3',
-        opponentCoach: 'White retreats the knight to g3, chasing your bishop.',
-      },
-      {
-        studentSan: 'Bg6',
-        prompt: 'Drop your bishop back to the safe g6 square, maintaining control of the b1–h7 diagonal.',
-        successCoach:
-          'Textbook Classical Caro-Kann! Next you’ll play Nd7, e6, and Ngf6 with a rock-solid position.',
-      },
-    ],
-  },
-  {
-    id: 'int-ruylopez',
-    level: 'intermediate',
-    title: 'Ruy Lopez: Morphy Defense',
-    eco: 'C78',
-    playerColor: 'w',
-    tagline: 'Apply long-term Spanish pressure to Black’s e5 pawn and queenside.',
-    introCoach:
-      "The Ruy Lopez is a favorite of World Champions. Instead of just attacking f7, we pressure the c6 knight that defends e5!",
-    completionCoach:
-      'Grandmaster-level setup! Your rook on e1 backs up e4, and your Spanish bishop eyes the Black king from b3.',
-    steps: [
-      {
-        studentSan: 'e4',
-        prompt: 'Open with e4.',
-        successCoach: 'Strong start!',
-        opponentSan: 'e5',
-        opponentCoach: 'Black responds with e5.',
-      },
-      {
-        studentSan: 'Nf3',
-        prompt: 'Develop your knight and attack e5.',
-        successCoach: 'Natural and forcing.',
-        opponentSan: 'Nc6',
-        opponentCoach: 'Black defends e5 with Nc6.',
-      },
-      {
-        studentSan: 'Bb5',
-        prompt: 'Play Bb5 to enter the Ruy Lopez, pressuring the defender of e5.',
-        successCoach:
-          'Classic Spanish! You aren’t threatening Bxc6 immediately, but keeping long-term pressure.',
-        opponentSan: 'a6',
-        opponentCoach: 'Black plays the Morphy Defense (a6), questioning your bishop.',
-      },
-      {
-        studentSan: 'Ba4',
-        prompt: 'Keep the tension by retreating your bishop to a4.',
-        successCoach: 'Smart! You stay on the a4–e8 diagonal.',
-        opponentSan: 'Nf6',
-        opponentCoach: 'Black counter-attacks e4 with Nf6.',
-      },
-      {
-        studentSan: 'O-O',
-        prompt: 'Castle kingside—don’t worry about e4 yet, it’s indirectly defended!',
-        successCoach:
-          'Confident play! If Black takes e4, Re1 wins it back with a huge lead in development.',
-        opponentSan: 'Be7',
-        opponentCoach: 'Black develops the bishop and prepares to castle.',
-      },
-      {
-        studentSan: 'Re1',
-        prompt: 'Bring your rook to e1 to defend e4 and threaten Bxc6 + Nxe5.',
-        successCoach:
-          'Text-book Ruy Lopez! Now e4 is rock solid and c3–d4 is coming next.',
-      },
-    ],
-  },
-  {
-    id: 'int-scotch',
-    level: 'intermediate',
-    title: 'Scotch Game',
-    eco: 'C45',
-    playerColor: 'w',
-    tagline: 'Blast open the center on move 3 to seize immediate space and open lines.',
-    introCoach:
-      "If you want open, tactical battles right away against 1...e5, the Scotch Game strikes with 3.d4 immediately!",
-    completionCoach:
-      'Sharp play! You control the center with e4 and c3 while your pieces target Black’s exposed queen.',
-    steps: [
-      {
-        studentSan: 'e4',
-        prompt: 'Claim the center with e4.',
-        successCoach: 'Standard opening move.',
-        opponentSan: 'e5',
-        opponentCoach: 'Black mirrors with e5.',
-      },
-      {
-        studentSan: 'Nf3',
-        prompt: 'Develop Nf3 and attack e5.',
-        successCoach: 'Good!',
-        opponentSan: 'Nc6',
-        opponentCoach: 'Black defends with Nc6.',
-      },
-      {
-        studentSan: 'd4',
-        prompt: 'Strike the center immediately with d4!',
-        successCoach:
-          'That’s the Scotch Game! Black almost has to capture on d4.',
-        opponentSan: 'exd4',
-        opponentCoach: 'Black captures on d4.',
-      },
-      {
-        studentSan: 'Nxd4',
-        prompt: 'Recapture in the center with your knight.',
-        successCoach: 'Your knight stands proudly in the center.',
-        opponentSan: 'Bc5',
-        opponentCoach: 'Black attacks your d4 knight with Bc5.',
-      },
-      {
-        studentSan: 'Be3',
-        prompt: 'Defend d4 and develop a bishop at the same time with Be3!',
-        successCoach:
-          'Strong! You also create a discovered threat against Black’s c5 bishop.',
-        opponentSan: 'Qf6',
-        opponentCoach: 'Black adds pressure to d4 with Qf6.',
-      },
-      {
-        studentSan: 'c3',
-        prompt: 'Reinforce d4 solidly with c3.',
-        successCoach:
-          'Clean! Your center is rock-solid and your pieces are ready to surge forward.',
-      },
-    ],
-  },
-  {
-    id: 'int-french',
-    level: 'intermediate',
-    title: 'French Defense: Classical',
-    eco: 'C11',
-    playerColor: 'b',
-    tagline: 'Play as Black: lock the center and counter-attack White’s pawn chain with ...c5.',
-    introCoach:
-      "In the French Defense, we invite White to push e5, then systematically attack the base of White's pawn chain with ...c5 and ...f6!",
-    completionCoach:
-      'Classic French strategy! Now you’ll strike White’s d4 pawn with ...c5 and ...Nc6.',
-    setupMoves: ['e4'],
-    steps: [
-      {
-        studentSan: 'e6',
-        prompt: 'Prepare ...d5 solidly with e6.',
-        successCoach: 'Entering the French Defense!',
-        opponentSan: 'd4',
-        opponentCoach: 'White claims the full center with d4.',
-      },
-      {
-        studentSan: 'd5',
-        prompt: 'Challenge e4 immediately with d5.',
-        successCoach: 'Now White must decide how to resolve the central tension.',
-        opponentSan: 'Nc3',
-        opponentCoach: 'White develops Nc3.',
-      },
-      {
-        studentSan: 'Nf6',
-        prompt: 'Attack e4 with Nf6!',
-        successCoach: 'Putting pressure on e4 and d5.',
-        opponentSan: 'Bg5',
-        opponentCoach: 'White pins your knight with Bg5.',
-      },
-      {
-        studentSan: 'Be7',
-        prompt: 'Unpin calmly with Be7.',
-        successCoach: 'Clean and solid—threatening ...Nxe4 now.',
-        opponentSan: 'e5',
-        opponentCoach: 'White closes the center with e5, kicking your knight.',
-      },
-      {
-        studentSan: 'Nfd7',
-        prompt: 'Drop your knight back to d7 so you can attack White’s center with ...c5!',
-        successCoach:
-          'Textbook French! From d7, your knight eyes c5 and supports ...f6 later.',
-      },
-    ],
-  },
-  {
-    id: 'int-slav',
-    level: 'intermediate',
-    title: 'Slav Defense',
-    eco: 'D10',
-    playerColor: 'b',
-    tagline: 'Play as Black: defend d5 without trapping your light-squared bishop on c8.',
-    introCoach:
-      "The Slav Defense (2...c6) supports d5 just like the QGD, but keeps your c8 bishop free to jump out to f5!",
-    completionCoach:
-      'Super clean Slav setup! Your bishop is active on f5 and your pawn structure has zero holes.',
-    setupMoves: ['d4', 'd5', 'c4'],
-    steps: [
-      {
-        studentSan: 'c6',
-        prompt: 'Support d5 with c6 instead of e6, keeping the c8 bishop’s diagonal open.',
-        successCoach: 'That’s the Slav Defense!',
-        opponentSan: 'Nf3',
-        opponentCoach: 'White develops Nf3.',
-      },
-      {
-        studentSan: 'Nf6',
-        prompt: 'Develop your knight to f6.',
-        successCoach: 'Reinforcing d5 and controlling e4.',
-        opponentSan: 'Nc3',
-        opponentCoach: 'White develops Nc3.',
-      },
-      {
-        studentSan: 'dxc4',
-        prompt: 'Capture on c4 now that White’s knight is committed to c3!',
-        successCoach:
-          'Sharp timing! By taking on c4 now, you prepare to develop your c8 bishop cleanly.',
-        opponentSan: 'a4',
-        opponentCoach: 'White plays a4 to stop you from holding c4 with ...b5.',
-      },
-      {
-        studentSan: 'Bf5',
-        prompt: 'Now bring your light-squared bishop out to its ideal square, f5!',
-        successCoach:
-          'Textbook Slav! Your bishop is outside the pawn chain before you play e6.',
-      },
-    ],
-  },
-
-  // ================= ADVANCED =================
-  {
-    id: 'adv-najdorf',
+    id: 'sicilian-defense',
     level: 'advanced',
-    title: 'Sicilian Defense: Najdorf',
-    eco: 'B90',
+    title: 'Sicilian Defense',
+    eco: 'B20',
+    masterGames: 71308,
     playerColor: 'b',
-    tagline: 'Play as Black: fight for the d5 square and unleash razor-sharp counterplay.',
+    tagline: '1.e4 c5 — The #1 fighting defense against 1.e4, creating immediate asymmetry.',
     introCoach:
-      "Welcome to the Sicilian Najdorf—the sharpest battleground in chess! As Black, we trade a flank pawn for a central one and fight for every square.",
+      "The Sicilian Defense is the most popular and combative response to 1.e4. Instead of mirroring e5, you fight for d4 from the flank!",
     completionCoach:
-      'Impressive! You’ve reached the English Attack Najdorf tabiya—dynamic pieces, open c-file, and rich tactical counterplay ahead.',
+      'Strong Sicilian setup! You have an open c-file, active minor pieces, and dynamic counterplay.',
     setupMoves: ['e4'],
     steps: [
       {
         studentSan: 'c5',
-        prompt: 'Meet 1.e4 asymmetrically with c5 to fight for d4.',
-        successCoach: 'Aggressive choice! The Sicilian immediately unbalances the game.',
+        prompt: 'Meet 1.e4 asymmetrically with c5 to control d4.',
+        successCoach: 'Signature Sicilian! You trade a flank pawn for a central one if White plays d4.',
         opponentSan: 'Nf3',
-        opponentCoach: 'White develops the knight.',
+        opponentCoach: 'White develops the knight toward the center.',
       },
       {
         studentSan: 'd6',
-        prompt: 'Play d6 to control e5 and prepare ...Nf6.',
-        successCoach: 'Flexible and solid—preventing e5.',
+        prompt: 'Play d6 to guard e5 and open the c8 bishop.',
+        successCoach: 'Flexible and solid—keeping options open for Najdorf or Dragon.',
         opponentSan: 'd4',
         opponentCoach: 'White opens the center with d4.',
       },
       {
         studentSan: 'cxd4',
-        prompt: 'Capture on d4 to gain a central pawn majority (two center pawns vs White’s one).',
-        successCoach: 'Correct! You now have an open c-file for your rook later.',
+        prompt: 'Capture on d4 to open the c-file!',
+        successCoach: 'Clean! You gain two central pawns vs White’s one.',
         opponentSan: 'Nxd4',
         opponentCoach: 'White recaptures in the center.',
       },
       {
         studentSan: 'Nf6',
-        prompt: 'Develop your knight with tempo, attacking White’s e4 pawn.',
+        prompt: 'Develop your knight with tempo, attacking e4.',
         successCoach: 'Forces White to defend e4 with Nc3.',
         opponentSan: 'Nc3',
         opponentCoach: 'White defends e4 with Nc3.',
       },
       {
         studentSan: 'a6',
-        prompt: 'Play the signature Najdorf move: a6! Keep White’s pieces off b5.',
-        successCoach:
-          'Iconic! a6 stops Bb5+ and Ndb5 while preparing queenside expansion with ...b5.',
-        opponentSan: 'Be3',
-        opponentCoach: 'White plays Be3—the dangerous English Attack.',
-      },
-      {
-        studentSan: 'e5',
-        prompt: 'Strike back in the center with e5, kicking the d4 knight!',
-        successCoach:
-          'Bold Najdorf counterplay! You accept a slight hole on d5 in exchange for fast piece activity and space.',
+        prompt: 'Play a6 (the Najdorf) to stop Bb5+ and Ndb5.',
+        successCoach: 'Textbook! Preparing ...e5 or ...e6 and queenside expansion.',
       },
     ],
   },
+
+  // 2. Ruy Lopez — 34,999 games
   {
-    id: 'adv-kid',
-    level: 'advanced',
-    title: "King's Indian Defense: Classical",
-    eco: 'E92',
-    playerColor: 'b',
-    tagline: 'Play as Black: let White build a big center, then launch a ferocious kingside ...f5 attack.',
-    introCoach:
-      "In the King's Indian Defense, we invite White to take the center, fianchetto our dark-squared bishop, and then counter-attack violently on the kingside!",
-    completionCoach:
-      'Brilliant understanding! With the center locked, your next move is ...f5 to unleash a classic King’s Indian kingside storm.',
-    setupMoves: ['d4'],
-    steps: [
-      {
-        studentSan: 'Nf6',
-        prompt: 'Meet 1.d4 flexibly with Nf6, stopping e4 for now.',
-        successCoach: 'Hypermodern start—controlling the center with pieces first.',
-        opponentSan: 'c4',
-        opponentCoach: 'White expands on the queenside with c4.',
-      },
-      {
-        studentSan: 'g6',
-        prompt: 'Prepare to fianchetto your dark-squared bishop with g6.',
-        successCoach: 'Setting up the King’s Indian dragon bishop!',
-        opponentSan: 'Nc3',
-        opponentCoach: 'White develops Nc3, preparing e4.',
-      },
-      {
-        studentSan: 'Bg7',
-        prompt: 'Place your bishop on g7, eyeing the long h8–a1 diagonal.',
-        successCoach: 'Powerful bishop! It guards your king and pressures d4.',
-        opponentSan: 'e4',
-        opponentCoach: 'White builds a massive pawn center with e4.',
-      },
-      {
-        studentSan: 'd6',
-        prompt: 'Play d6 to prevent e5 and prepare ...e5 yourself.',
-        successCoach: 'Essential—controlling e5 before castling.',
-        opponentSan: 'Nf3',
-        opponentCoach: 'White develops Nf3.',
-      },
-      {
-        studentSan: 'O-O',
-        prompt: 'Castle kingside quickly!',
-        successCoach: 'King is safe—now you’re ready to strike at White’s center.',
-        opponentSan: 'Be2',
-        opponentCoach: 'White plays the Classical Be2.',
-      },
-      {
-        studentSan: 'e5',
-        prompt: 'Strike the center with e5!',
-        successCoach:
-          'Classic KID break! If White pushes d5, you’ll close the center and storm the kingside with ...f5.',
-      },
-    ],
-  },
-  {
-    id: 'adv-catalan',
-    level: 'advanced',
-    title: 'Catalan Opening',
-    eco: 'E04',
+    id: 'ruy-lopez',
+    level: 'intermediate',
+    title: 'Ruy Lopez',
+    eco: 'C60',
+    masterGames: 34999,
     playerColor: 'w',
-    tagline: 'Combine Queen’s Gambit pressure with a deadly g2 bishop slicing through Black’s queenside.',
+    tagline: '1.e4 e5 2.Nf3 Nc6 3.Bb5 — Classical Spanish pressure on Black’s center.',
     introCoach:
-      "The Catalan is a Grandmaster weapon of choice—combining c4/d4 space with a laser-beam bishop on g2.",
+      "The Ruy Lopez is a favorite of World Champions. You pressure the c6 knight that defends e5 and build a lasting central initiative.",
     completionCoach:
-      'Superb! You’ve reached the heart of the Open Catalan—you’ll win back c4 with huge positional pressure down the long diagonal.',
+      'Masterful Spanish setup! Your rook on e1 backs up e4 while your bishop eyes Black’s king.',
     steps: [
       {
-        studentSan: 'd4',
-        prompt: 'Start with d4.',
-        successCoach: 'Solid central control.',
-        opponentSan: 'Nf6',
-        opponentCoach: 'Black responds with Nf6.',
-      },
-      {
-        studentSan: 'c4',
-        prompt: 'Expand with c4.',
-        successCoach: 'Claiming queenside space.',
-        opponentSan: 'e6',
-        opponentCoach: 'Black plays e6, keeping options open.',
-      },
-      {
-        studentSan: 'g3',
-        prompt: 'Signal the Catalan with g3, preparing to fianchetto your light-squared bishop!',
-        successCoach:
-          'That’s the Catalan! Your bishop on g2 will dominate the h1–a8 diagonal.',
-        opponentSan: 'd5',
-        opponentCoach: 'Black anchors the center with d5.',
-      },
-      {
-        studentSan: 'Bg2',
-        prompt: 'Fianchetto the bishop to g2.',
-        successCoach: 'Laser focus on d5 and the queenside!',
-        opponentSan: 'dxc4',
-        opponentCoach: 'Black accepts the Open Catalan by taking on c4.',
+        studentSan: 'e4',
+        prompt: 'Claim the center with e4.',
+        successCoach: 'Strong central stake.',
+        opponentSan: 'e5',
+        opponentCoach: 'Black mirrors with e5.',
       },
       {
         studentSan: 'Nf3',
-        prompt: 'Develop Nf3 first—don’t rush to win c4 back, prioritize development and castling.',
-        successCoach:
-          'High-level patience! You prevent ...b5 tricks while keeping Black under pressure.',
-        opponentSan: 'Be7',
-        opponentCoach: 'Black develops Be7 to castle.',
+        prompt: 'Develop Nf3 and attack e5.',
+        successCoach: 'Forcing Black to defend.',
+        opponentSan: 'Nc6',
+        opponentCoach: 'Black defends e5 with Nc6.',
+      },
+      {
+        studentSan: 'Bb5',
+        prompt: 'Play Bb5 to enter the Ruy Lopez!',
+        successCoach: 'Classic Spanish—pressuring the defender of e5.',
+        opponentSan: 'a6',
+        opponentCoach: 'Black plays the Morphy Defense (a6).',
+      },
+      {
+        studentSan: 'Ba4',
+        prompt: 'Retreat to a4, keeping pressure on the diagonal.',
+        successCoach: 'Smart! You stay on the a4–e8 diagonal.',
+        opponentSan: 'Nf6',
+        opponentCoach: 'Black counter-attacks e4.',
       },
       {
         studentSan: 'O-O',
-        prompt: 'Castle kingside before recapturing on c4.',
-        successCoach:
-          'Masterful Catalan play! Next, Qc2 or Qa4 wins c4 back with a dominating position.',
+        prompt: 'Castle kingside—e4 is indirectly defended by Re1 tactics!',
+        successCoach: 'Confident and principled.',
+        opponentSan: 'Be7',
+        opponentCoach: 'Black develops Be7.',
+      },
+      {
+        studentSan: 'Re1',
+        prompt: 'Bring your rook to e1 to back up e4.',
+        successCoach: 'Textbook Ruy Lopez! Now c3 and d4 are coming next.',
       },
     ],
   },
+
+  // 3. English Opening — 34,489 games
   {
-    id: 'adv-english',
+    id: 'english-opening',
     level: 'advanced',
-    title: 'English Opening: Reversed Sicilian',
-    eco: 'A20',
+    title: 'English Opening',
+    eco: 'A10',
+    masterGames: 34489,
     playerColor: 'w',
-    tagline: 'Play a Sicilian Dragon setup as White—with an extra tempo!',
+    tagline: '1.c4 — Flexible flank opening controlling d5 from the side.',
     introCoach:
-      "The English Opening (1.c4) leads to rich positional battles. Against 1...e5, we play a Reversed Sicilian with a fianchettoed g2 bishop!",
+      "The English Opening starts with 1.c4, fighting for the d5 square while keeping your central pawns flexible.",
     completionCoach:
-      'Grandmaster positional control! Your g2 bishop slices across the board while you control the d5 square.',
+      'Grandmaster control! Your g2 bishop dominates the long diagonal.',
     steps: [
       {
         studentSan: 'c4',
-        prompt: 'Open on the flank with c4 to control d5.',
-        successCoach: 'Flexible and hypermodern!',
+        prompt: 'Open on the flank with c4.',
+        successCoach: 'Clamping down on d5 immediately.',
         opponentSan: 'e5',
-        opponentCoach: 'Black grabs central space with e5.',
+        opponentCoach: 'Black takes central space with e5.',
       },
       {
         studentSan: 'Nc3',
@@ -850,129 +167,995 @@ export const OPENING_LESSONS: OpeningLesson[] = [
       },
       {
         studentSan: 'Nf3',
-        prompt: 'Develop Nf3, attacking e5.',
+        prompt: 'Develop Nf3 and attack e5.',
         successCoach: 'Good!',
         opponentSan: 'Nc6',
         opponentCoach: 'Black defends e5.',
       },
       {
         studentSan: 'g3',
-        prompt: 'Prepare to fianchetto your light-squared bishop with g3.',
-        successCoach: 'Aiming for the long a8–h1 diagonal!',
+        prompt: 'Prepare to fianchetto your bishop with g3.',
+        successCoach: 'Aiming for the h1–a8 diagonal.',
         opponentSan: 'd5',
         opponentCoach: 'Black breaks in the center with d5.',
       },
       {
         studentSan: 'cxd5',
-        prompt: 'Trade your flank c-pawn for Black’s central d-pawn!',
-        successCoach: 'Classic Sicilian trade—now you have an extra central pawn.',
+        prompt: 'Trade your c-pawn for Black’s central d-pawn.',
+        successCoach: 'Now you have an extra central pawn.',
         opponentSan: 'Nxd5',
         opponentCoach: 'Black recaptures with the knight.',
       },
       {
         studentSan: 'Bg2',
-        prompt: 'Fianchetto your bishop to g2 with tempo on the d5 knight!',
-        successCoach:
-          'Clinical! Your bishop dominates the diagonal and pressures Black’s center.',
+        prompt: 'Fianchetto to g2 with tempo on d5!',
+        successCoach: 'Clinical! Your bishop rules the diagonal.',
       },
     ],
   },
+
+  // 4. Queen's Gambit Declined — 27,163 games
   {
-    id: 'adv-vienna-gambit',
-    level: 'advanced',
-    title: 'Vienna Gambit',
-    eco: 'C29',
+    id: 'queens-gambit-declined',
+    level: 'intermediate',
+    title: "Queen's Gambit Declined",
+    eco: 'D30',
+    masterGames: 27163,
     playerColor: 'w',
-    tagline: 'Launch an aggressive f4 kingside gambit with deadly central and f-file pressure.',
+    tagline: '1.d4 d5 2.c4 e6 — Classical battle for central space and the d5 pawn.',
     introCoach:
-      "The Vienna Gambit is an explosive weapon against 1...e5. We delay Nf3 so we can push f4 immediately and seize the center!",
+      "In the Queen's Gambit Declined, White challenges Black's d5 pawn with c4 and pins the f6 defender with Bg5.",
     completionCoach:
-      'Explosive attacking chess! You have a huge center, an open f-file, and rapid development.',
+      'Textbook QGD! Harmonious development with lasting central pressure.',
     steps: [
       {
-        studentSan: 'e4',
-        prompt: 'Start with e4.',
-        successCoach: 'Classic central push.',
-        opponentSan: 'e5',
-        opponentCoach: 'Black plays e5.',
+        studentSan: 'd4',
+        prompt: 'Open with d4.',
+        successCoach: 'Strong central stake.',
+        opponentSan: 'd5',
+        opponentCoach: 'Black responds with d5.',
+      },
+      {
+        studentSan: 'c4',
+        prompt: 'Challenge d5 immediately with c4!',
+        successCoach: 'The Queen’s Gambit!',
+        opponentSan: 'e6',
+        opponentCoach: 'Black declines with e6.',
       },
       {
         studentSan: 'Nc3',
-        prompt: 'Develop Nc3 first (the Vienna Game), keeping f4 available.',
-        successCoach: 'Flexible and tricky!',
+        prompt: 'Add pressure to d5 with Nc3.',
+        successCoach: 'Increasing central tension.',
         opponentSan: 'Nf6',
-        opponentCoach: 'Black attacks e4 with Nf6.',
+        opponentCoach: 'Black guards d5 with Nf6.',
       },
       {
-        studentSan: 'f4',
-        prompt: 'Unleash the Vienna Gambit with f4!',
-        successCoach:
-          'Aggressive! Challenging e5 on the flank—and Black cannot safely take on f4 without facing e5.',
-        opponentSan: 'd5',
-        opponentCoach: 'Black counters in the center with d5—the main theoretical response.',
+        studentSan: 'Bg5',
+        prompt: 'Pin the f6 knight with Bg5!',
+        successCoach: 'Clinical pin on the defender of d5.',
+        opponentSan: 'Be7',
+        opponentCoach: 'Black unpins with Be7.',
       },
       {
-        studentSan: 'fxe5',
-        prompt: 'Capture on e5 to attack Black’s f6 knight!',
-        successCoach: 'Forcing Black’s knight to jump into e4.',
-        opponentSan: 'Nxe4',
-        opponentCoach: 'Black jumps into e4.',
+        studentSan: 'e3',
+        prompt: 'Support d4 and free your light-squared bishop with e3.',
+        successCoach: 'Solid and flexible.',
+        opponentSan: 'O-O',
+        opponentCoach: 'Black castles.',
       },
       {
         studentSan: 'Nf3',
-        prompt: 'Develop Nf3 to guard h4 and control d4.',
-        successCoach: 'Essential—preventing Qh4+ tricks.',
-        opponentSan: 'Bc5',
-        opponentCoach: 'Black develops Bc5, eyeing f2.',
-      },
-      {
-        studentSan: 'd4',
-        prompt: 'Kick the c5 bishop and seize a massive center with d4!',
-        successCoach:
-          'Dominant! You win tempo on the bishop and control the center.',
+        prompt: 'Develop Nf3 and prepare to castle.',
+        successCoach: 'Clean QGD development!',
       },
     ],
   },
+
+  // 5. King's Indian Defense — 19,896 games
   {
-    id: 'adv-nimzo',
+    id: 'kings-indian-defense',
+    level: 'advanced',
+    title: "King's Indian Defense",
+    eco: 'E60',
+    masterGames: 19896,
+    playerColor: 'b',
+    tagline: '1.d4 Nf6 2.c4 g6 3.Nc3 — Let White build a center, then unleash a kingside storm.',
+    introCoach:
+      "The King's Indian is a dynamic counter-attacking defense. You fianchetto on g7, castle, and strike back with ...e5 and ...f5!",
+    completionCoach:
+      'Classic KID setup! Next you’ll push ...f5 for a roaring kingside attack.',
+    setupMoves: ['d4'],
+    steps: [
+      {
+        studentSan: 'Nf6',
+        prompt: 'Meet 1.d4 flexibly with Nf6.',
+        successCoach: 'Hypermodern control of e4 and d5.',
+        opponentSan: 'c4',
+        opponentCoach: 'White expands with c4.',
+      },
+      {
+        studentSan: 'g6',
+        prompt: 'Prepare to fianchetto your dark-squared bishop with g6.',
+        successCoach: 'Setting up the dragon bishop!',
+        opponentSan: 'Nc3',
+        opponentCoach: 'White develops Nc3.',
+      },
+      {
+        studentSan: 'Bg7',
+        prompt: 'Place your bishop on g7.',
+        successCoach: 'Slicing through the h8–a1 diagonal!',
+        opponentSan: 'e4',
+        opponentCoach: 'White builds a massive pawn center.',
+      },
+      {
+        studentSan: 'd6',
+        prompt: 'Play d6 to stop e5 and prepare ...e5 yourself.',
+        successCoach: 'Essential central control.',
+        opponentSan: 'Nf3',
+        opponentCoach: 'White develops Nf3.',
+      },
+      {
+        studentSan: 'O-O',
+        prompt: 'Castle kingside!',
+        successCoach: 'King is safe—ready to strike.',
+        opponentSan: 'Be2',
+        opponentCoach: 'White plays Be2.',
+      },
+      {
+        studentSan: 'e5',
+        prompt: 'Strike the center with e5!',
+        successCoach: 'Classic KID break!',
+      },
+    ],
+  },
+
+  // 6. French Defense — 19,883 games
+  {
+    id: 'french-defense',
+    level: 'intermediate',
+    title: 'French Defense',
+    eco: 'C00',
+    masterGames: 19883,
+    playerColor: 'b',
+    tagline: '1.e4 e6 — Tough pawn chain that counter-attacks White’s center with ...c5.',
+    introCoach:
+      "In the French Defense, you challenge e4 with ...d5 and systematically attack the base of White's pawn chain with ...c5!",
+    completionCoach:
+      'Classic French strategy! Now strike d4 with ...c5 and ...Nc6.',
+    setupMoves: ['e4'],
+    steps: [
+      {
+        studentSan: 'e6',
+        prompt: 'Prepare ...d5 solidly with e6.',
+        successCoach: 'Entering the French Defense!',
+        opponentSan: 'd4',
+        opponentCoach: 'White claims the full center.',
+      },
+      {
+        studentSan: 'd5',
+        prompt: 'Challenge e4 immediately with d5.',
+        successCoach: 'Forcing White to commit in the center.',
+        opponentSan: 'Nc3',
+        opponentCoach: 'White develops Nc3.',
+      },
+      {
+        studentSan: 'Nf6',
+        prompt: 'Attack e4 with Nf6!',
+        successCoach: 'Pressuring e4 and d5.',
+        opponentSan: 'Bg5',
+        opponentCoach: 'White pins your knight.',
+      },
+      {
+        studentSan: 'Be7',
+        prompt: 'Break the pin calmly with Be7.',
+        successCoach: 'Solid and clean.',
+        opponentSan: 'e5',
+        opponentCoach: 'White pushes e5, kicking your knight.',
+      },
+      {
+        studentSan: 'Nfd7',
+        prompt: 'Retreat to d7 to prepare the ...c5 pawn break!',
+        successCoach: 'Textbook French maneuver!',
+      },
+    ],
+  },
+
+  // 7. Nimzo-Indian Defense — 18,623 games
+  {
+    id: 'nimzo-indian-defense',
     level: 'advanced',
     title: 'Nimzo-Indian Defense',
     eco: 'E20',
+    masterGames: 18623,
     playerColor: 'b',
-    tagline: 'Play as Black: pin c3, control e4, and strike White’s center with ...d5 and ...c5.',
+    tagline: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 — Pin c3 immediately to fight for the dark squares.',
     introCoach:
-      "The Nimzo-Indian is widely considered Black's most respected defense to 1.d4. We pin the c3 knight immediately to fight for the dark squares!",
+      "The Nimzo-Indian is one of Black's highest-scoring defenses to 1.d4. Pin the c3 knight right away to control e4!",
     completionCoach:
-      'Grandmaster-level Nimzo! You’ve challenged White’s center from every angle with rapid development.',
+      'Grandmaster Nimzo setup! You have fast castling and strong pressure on d4.',
     setupMoves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3'],
     steps: [
       {
         studentSan: 'Bb4',
         prompt: 'Pin the c3 knight immediately with Bb4!',
-        successCoach:
-          'Signature Nimzo-Indian! Preventing e4 by pinning its defender.',
+        successCoach: 'Signature Nimzo-Indian—preventing e4.',
         opponentSan: 'e3',
-        opponentCoach: 'White plays the Rubinstein Variation (e3).',
+        opponentCoach: 'White plays the Rubinstein e3.',
       },
       {
         studentSan: 'O-O',
-        prompt: 'Castle kingside right away—Black’s king is safe before White even moves the f1 bishop!',
-        successCoach: 'Fast and flexible.',
+        prompt: 'Castle kingside right away!',
+        successCoach: 'Fast king safety.',
         opponentSan: 'Bd3',
-        opponentCoach: 'White develops Bd3, eyeing e4.',
+        opponentCoach: 'White develops Bd3.',
       },
       {
         studentSan: 'd5',
-        prompt: 'Claim central space and stop e4 with d5.',
-        successCoach: 'Strong central anchor!',
+        prompt: 'Stake central space with d5.',
+        successCoach: 'Strong central anchor.',
         opponentSan: 'Nf3',
         opponentCoach: 'White develops Nf3.',
       },
       {
         studentSan: 'c5',
-        prompt: 'Strike White’s d4 pawn immediately with c5!',
-        successCoach:
-          'Textbook Nimzo counterplay! Pressuring d4 while your king is already safely castled.',
+        prompt: 'Challenge d4 immediately with c5!',
+        successCoach: 'Textbook Nimzo counterplay!',
+      },
+    ],
+  },
+
+  // 8. Caro-Kann Defense — 17,008 games
+  {
+    id: 'caro-kann-defense',
+    level: 'intermediate',
+    title: 'Caro-Kann Defense',
+    eco: 'B10',
+    masterGames: 17008,
+    playerColor: 'b',
+    tagline: '1.e4 c6 — Ultra-solid defense keeping your light-squared bishop free.',
+    introCoach:
+      "In the Caro-Kann, you support ...d5 with c6 so your c8 bishop can escape to f5 before you play ...e6!",
+    completionCoach:
+      'Rock-solid Caro-Kann! Your bishop is safely tucked on g6 with zero weaknesses.',
+    setupMoves: ['e4'],
+    steps: [
+      {
+        studentSan: 'c6',
+        prompt: 'Prepare ...d5 without blocking your c8 bishop by playing c6.',
+        successCoach: 'Signature Caro-Kann!',
+        opponentSan: 'd4',
+        opponentCoach: 'White grabs the center.',
+      },
+      {
+        studentSan: 'd5',
+        prompt: 'Strike the center with d5.',
+        successCoach: 'Strong central challenge.',
+        opponentSan: 'Nc3',
+        opponentCoach: 'White defends e4.',
+      },
+      {
+        studentSan: 'dxe4',
+        prompt: 'Capture on e4.',
+        successCoach: 'Opening lines for your pieces.',
+        opponentSan: 'Nxe4',
+        opponentCoach: 'White recaptures.',
+      },
+      {
+        studentSan: 'Bf5',
+        prompt: 'Develop your bishop to f5 with tempo on the knight!',
+        successCoach: 'The point of the Caro-Kann!',
+        opponentSan: 'Ng3',
+        opponentCoach: 'White chases your bishop.',
+      },
+      {
+        studentSan: 'Bg6',
+        prompt: 'Tuck your bishop safely on g6.',
+        successCoach: 'Textbook Classical Caro-Kann!',
+      },
+    ],
+  },
+
+  // 9. Slav Defense — 16,835 games
+  {
+    id: 'slav-defense',
+    level: 'intermediate',
+    title: 'Slav Defense',
+    eco: 'D10',
+    masterGames: 16835,
+    playerColor: 'b',
+    tagline: '1.d4 d5 2.c4 c6 — Defend d5 solidly while keeping the c8 bishop active.',
+    introCoach:
+      "The Slav Defense supports d5 with c6 so your light-squared bishop can jump out to f5!",
+    completionCoach:
+      'Super clean Slav! Your bishop is active on f5 and your structure is rock-solid.',
+    setupMoves: ['d4', 'd5', 'c4'],
+    steps: [
+      {
+        studentSan: 'c6',
+        prompt: 'Support d5 with c6.',
+        successCoach: 'Entering the Slav Defense!',
+        opponentSan: 'Nf3',
+        opponentCoach: 'White develops Nf3.',
+      },
+      {
+        studentSan: 'Nf6',
+        prompt: 'Develop Nf6.',
+        successCoach: 'Reinforcing d5 and e4.',
+        opponentSan: 'Nc3',
+        opponentCoach: 'White develops Nc3.',
+      },
+      {
+        studentSan: 'dxc4',
+        prompt: 'Capture on c4 now that Nc3 is committed!',
+        successCoach: 'Sharp timing!',
+        opponentSan: 'a4',
+        opponentCoach: 'White stops ...b5 with a4.',
+      },
+      {
+        studentSan: 'Bf5',
+        prompt: 'Bring your bishop out to f5!',
+        successCoach: 'Textbook Slav!',
+      },
+    ],
+  },
+
+  // 10. Indian Defense — 15,150 games
+  {
+    id: 'indian-defense',
+    level: 'beginner',
+    title: 'Indian Defense',
+    eco: 'A50',
+    masterGames: 15150,
+    playerColor: 'b',
+    tagline: '1.d4 Nf6 — Hypermodern response stopping 2.e4 and keeping all plans open.',
+    introCoach:
+      "By meeting 1.d4 with 1...Nf6, you prevent White from playing 2.e4 immediately and keep flexible options like the King's Indian, Nimzo, or Queen's Indian.",
+    completionCoach:
+      'Flexible and solid! You’re ready to transpose into your favorite Indian system.',
+    setupMoves: ['d4'],
+    steps: [
+      {
+        studentSan: 'Nf6',
+        prompt: 'Stop 2.e4 by developing your knight to f6!',
+        successCoach: 'Hypermodern control of e4 and d5.',
+        opponentSan: 'c4',
+        opponentCoach: 'White expands with c4.',
+      },
+      {
+        studentSan: 'e6',
+        prompt: 'Play e6 to open your dark-squared bishop and control d5.',
+        successCoach: 'Solid and flexible.',
+        opponentSan: 'Nf3',
+        opponentCoach: 'White develops Nf3.',
+      },
+      {
+        studentSan: 'b6',
+        prompt: 'Prepare to fianchetto your queenside bishop to b7!',
+        successCoach: 'Aiming down the long a8–h1 diagonal!',
+      },
+    ],
+  },
+
+  // 11. Italian Game — 12,374 games
+  {
+    id: 'italian-game',
+    level: 'beginner',
+    title: 'Italian Game',
+    eco: 'C50',
+    masterGames: 12374,
+    playerColor: 'w',
+    tagline: '1.e4 e5 2.Nf3 Nc6 3.Bc4 — Rapid development targeting the weak f7 square.',
+    introCoach:
+      "The Italian Game is the gold standard for learning chess principles: control the center, aim at f7, and castle early!",
+    completionCoach:
+      'Awesome job! Rock-solid center, active bishop, and a safe king.',
+    steps: [
+      {
+        studentSan: 'e4',
+        prompt: 'Claim the center with e4.',
+        successCoach: 'Great start!',
+        opponentSan: 'e5',
+        opponentCoach: 'Black mirrors e5.',
+      },
+      {
+        studentSan: 'Nf3',
+        prompt: 'Develop Nf3 and attack e5.',
+        successCoach: 'Developing with tempo!',
+        opponentSan: 'Nc6',
+        opponentCoach: 'Black defends e5.',
+      },
+      {
+        studentSan: 'Bc4',
+        prompt: 'Aim your bishop at f7 with Bc4!',
+        successCoach: 'Spot on—eyeing the weakest point in Black’s camp.',
+        opponentSan: 'Bc5',
+        opponentCoach: 'Black plays Bc5 (Giuoco Piano).',
+      },
+      {
+        studentSan: 'c3',
+        prompt: 'Prepare d4 with c3.',
+        successCoach: 'Smart preparation!',
+        opponentSan: 'Nf6',
+        opponentCoach: 'Black attacks e4.',
+      },
+      {
+        studentSan: 'd3',
+        prompt: 'Defend e4 calmly with d3.',
+        successCoach: 'Solid and clean.',
+        opponentSan: 'O-O',
+        opponentCoach: 'Black castles.',
+      },
+      {
+        studentSan: 'O-O',
+        prompt: 'Castle kingside to complete your opening!',
+        successCoach: 'Textbook Italian Game!',
+      },
+    ],
+  },
+
+  // 12. Queen's Indian Defense — 11,942 games
+  {
+    id: 'queens-indian-defense',
+    level: 'intermediate',
+    title: "Queen's Indian Defense",
+    eco: 'E15',
+    masterGames: 11942,
+    playerColor: 'b',
+    tagline: '1.d4 Nf6 2.c4 e6 3.Nf3 b6 — Control e4 from afar with a b7 fianchetto.',
+    introCoach:
+      "When White avoids Nc3 with 3.Nf3, you can't pin with ...Bb4. Instead, fianchetto your bishop on b7 to dominate e4!",
+    completionCoach:
+      'Clean Queen’s Indian! Your b7 bishop controls the center from a distance.',
+    setupMoves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3'],
+    steps: [
+      {
+        studentSan: 'b6',
+        prompt: 'Prepare ...Bb7 by playing b6.',
+        successCoach: 'Classic Queen’s Indian!',
+        opponentSan: 'g3',
+        opponentCoach: 'White also prepares to fianchetto with g3.',
+      },
+      {
+        studentSan: 'Bb7',
+        prompt: 'Place your bishop on b7, slicing across the board.',
+        successCoach: 'Dominating the a8–h1 diagonal!',
+        opponentSan: 'Bg2',
+        opponentCoach: 'White fianchettoes on g2.',
+      },
+      {
+        studentSan: 'Be7',
+        prompt: 'Develop Be7 to prepare castling.',
+        successCoach: 'Harmonious development.',
+        opponentSan: 'O-O',
+        opponentCoach: 'White castles.',
+      },
+      {
+        studentSan: 'O-O',
+        prompt: 'Castle kingside!',
+        successCoach: 'Solid and balanced!',
+      },
+    ],
+  },
+
+  // 13. Semi-Slav Defense — 11,063 games
+  {
+    id: 'semi-slav-defense',
+    level: 'advanced',
+    title: 'Semi-Slav Defense',
+    eco: 'D43',
+    masterGames: 11063,
+    playerColor: 'b',
+    tagline: '1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 e6 — Combines Slav and QGD for rich tactical fights.',
+    introCoach:
+      "The Semi-Slav builds an iron triangle (c6–d5–e6) while preparing explosive queenside counterplay with ...dxc4 and ...b5!",
+    completionCoach:
+      'Sharp Semi-Slav setup! Ready for dynamic battles.',
+    setupMoves: ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3'],
+    steps: [
+      {
+        studentSan: 'e6',
+        prompt: 'Complete the Semi-Slav triangle with e6!',
+        successCoach: 'Rock-solid center, ready to unleash ...dxc4 and ...b5.',
+        opponentSan: 'e3',
+        opponentCoach: 'White plays the solid Meran e3.',
+      },
+      {
+        studentSan: 'Nbd7',
+        prompt: 'Develop your knight to d7, supporting ...e5 or ...c5.',
+        successCoach: 'Flexible and strong!',
+        opponentSan: 'Bd3',
+        opponentCoach: 'White develops Bd3.',
+      },
+      {
+        studentSan: 'dxc4',
+        prompt: 'Capture on c4 to win a tempo on White’s bishop!',
+        successCoach: 'Classic Meran timing!',
+        opponentSan: 'Bxc4',
+        opponentCoach: 'White recaptures.',
+      },
+      {
+        studentSan: 'b5',
+        prompt: 'Expand on the queenside with b5, kicking the bishop!',
+        successCoach: 'Textbook Meran Semi-Slav!',
+      },
+    ],
+  },
+
+  // 14. Queen's Pawn Game — 9,813 games
+  {
+    id: 'queens-pawn-game',
+    level: 'beginner',
+    title: "Queen's Pawn Game",
+    eco: 'D00',
+    masterGames: 9813,
+    playerColor: 'w',
+    tagline: '1.d4 — Solid, strategic central opening leading to rich positional play.',
+    introCoach:
+      "1.d4 immediately claims the center with a protected pawn (already guarded by your Queen!) and avoids early sharp gambits.",
+    completionCoach:
+      'Clean and principled! You have a strong center and natural development.',
+    steps: [
+      {
+        studentSan: 'd4',
+        prompt: 'Open with d4 to claim the center.',
+        successCoach: 'Solid start—d4 is already defended by your Queen.',
+        opponentSan: 'd5',
+        opponentCoach: 'Black responds with d5.',
+      },
+      {
+        studentSan: 'Nf3',
+        prompt: 'Develop your kingside knight to f3.',
+        successCoach: 'Controlling e5 and preparing castling.',
+        opponentSan: 'Nf6',
+        opponentCoach: 'Black develops Nf6.',
+      },
+      {
+        studentSan: 'e3',
+        prompt: 'Support d4 and open your light-squared bishop with e3.',
+        successCoach: 'Keeping a solid pawn structure.',
+        opponentSan: 'e6',
+        opponentCoach: 'Black plays e6.',
+      },
+      {
+        studentSan: 'Bd3',
+        prompt: 'Place your bishop on the active d3 diagonal!',
+        successCoach: 'Eyeing the kingside cleanly.',
+      },
+    ],
+  },
+
+  // 15. Catalan Opening — 9,003 games
+  {
+    id: 'catalan-opening',
+    level: 'advanced',
+    title: 'Catalan Opening',
+    eco: 'E04',
+    masterGames: 9003,
+    playerColor: 'w',
+    tagline: '1.d4 Nf6 2.c4 e6 3.g3 — Combine Queen’s Gambit space with a laser bishop on g2.',
+    introCoach:
+      "The Catalan is a Grandmaster favorite—pairing c4/d4 space with a fianchettoed g2 bishop that pressures Black's queenside all game.",
+    completionCoach:
+      'Superb Catalan! You’ll regain c4 with huge positional pressure.',
+    steps: [
+      {
+        studentSan: 'd4',
+        prompt: 'Start with d4.',
+        successCoach: 'Central control.',
+        opponentSan: 'Nf6',
+        opponentCoach: 'Black plays Nf6.',
+      },
+      {
+        studentSan: 'c4',
+        prompt: 'Expand with c4.',
+        successCoach: 'Claiming space.',
+        opponentSan: 'e6',
+        opponentCoach: 'Black plays e6.',
+      },
+      {
+        studentSan: 'g3',
+        prompt: 'Signal the Catalan with g3!',
+        successCoach: 'Preparing Bg2.',
+        opponentSan: 'd5',
+        opponentCoach: 'Black anchors d5.',
+      },
+      {
+        studentSan: 'Bg2',
+        prompt: 'Fianchetto to g2.',
+        successCoach: 'Laser focus on d5 and b7!',
+        opponentSan: 'dxc4',
+        opponentCoach: 'Black takes on c4.',
+      },
+      {
+        studentSan: 'Nf3',
+        prompt: 'Develop Nf3 before rushing to recapture c4.',
+        successCoach: 'High-level patience!',
+        opponentSan: 'Be7',
+        opponentCoach: 'Black plays Be7.',
+      },
+      {
+        studentSan: 'O-O',
+        prompt: 'Castle kingside!',
+        successCoach: 'Masterful Open Catalan!',
+      },
+    ],
+  },
+
+  // 16. Grünfeld Defense — 8,810 games
+  {
+    id: 'grunfeld-defense',
+    level: 'advanced',
+    title: 'Grünfeld Defense',
+    eco: 'D85',
+    masterGames: 8810,
+    playerColor: 'b',
+    tagline: '1.d4 Nf6 2.c4 g6 3.Nc3 d5 — Let White build a center, then destroy it with ...c5 and ...Bg7!',
+    introCoach:
+      "The Grünfeld is hyper-dynamic: you give White a big pawn center, then immediately attack d4 with ...Bg7, ...c5, and ...Nc6!",
+    completionCoach:
+      'Explosive Grünfeld! Your g7 bishop and c5 break put massive pressure on d4.',
+    setupMoves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3'],
+    steps: [
+      {
+        studentSan: 'd5',
+        prompt: 'Strike the center immediately with d5!',
+        successCoach: 'That’s the Grünfeld Defense!',
+        opponentSan: 'cxd5',
+        opponentCoach: 'White trades on d5.',
+      },
+      {
+        studentSan: 'Nxd5',
+        prompt: 'Recapture with your knight.',
+        successCoach: 'Inviting e4 so you can counter-attack!',
+        opponentSan: 'e4',
+        opponentCoach: 'White builds a huge center with e4.',
+      },
+      {
+        studentSan: 'Nxc3',
+        prompt: 'Trade knights on c3 to weaken White’s center.',
+        successCoach: 'Clean!',
+        opponentSan: 'bxc3',
+        opponentCoach: 'White recaptures.',
+      },
+      {
+        studentSan: 'Bg7',
+        prompt: 'Fianchetto to g7, aiming straight at White’s d4/c3 center!',
+        successCoach: 'Classic Grünfeld pressure!',
+      },
+    ],
+  },
+
+  // 17. King's Indian Attack — 8,734 games
+  {
+    id: 'kings-indian-attack',
+    level: 'intermediate',
+    title: "King's Indian Attack",
+    eco: 'A07',
+    masterGames: 8734,
+    playerColor: 'w',
+    tagline: '1.Nf3 d5 2.g3 — Flexible system for White with Bg2, O-O, d3, and e4.',
+    introCoach:
+      "The King's Indian Attack is a universal system for White: fianchetto on g2, castle, play d3 and e4, and launch a kingside attack!",
+    completionCoach:
+      'Clean KIA setup! Now prepare e4 and a kingside push.',
+    steps: [
+      {
+        studentSan: 'Nf3',
+        prompt: 'Start flexibly with Nf3.',
+        successCoach: 'Controlling e5 and d4.',
+        opponentSan: 'd5',
+        opponentCoach: 'Black occupies d5.',
+      },
+      {
+        studentSan: 'g3',
+        prompt: 'Prepare to fianchetto with g3.',
+        successCoach: 'Signaling the King’s Indian Attack!',
+        opponentSan: 'Nf6',
+        opponentCoach: 'Black develops Nf6.',
+      },
+      {
+        studentSan: 'Bg2',
+        prompt: 'Place your bishop on g2.',
+        successCoach: 'Aiming down the long diagonal.',
+        opponentSan: 'c6',
+        opponentCoach: 'Black reinforces d5.',
+      },
+      {
+        studentSan: 'O-O',
+        prompt: 'Castle kingside early!',
+        successCoach: 'King is safe—ready for d3 and Nbd2.',
+      },
+    ],
+  },
+
+  // 18. Queen's Gambit Accepted — 7,925 games
+  {
+    id: 'queens-gambit-accepted',
+    level: 'intermediate',
+    title: "Queen's Gambit Accepted",
+    eco: 'D20',
+    masterGames: 7925,
+    playerColor: 'b',
+    tagline: '1.d4 d5 2.c4 dxc4 — Accept the pawn, give it back cleanly, and strike with ...c5!',
+    introCoach:
+      "In the QGA, you capture on c4 to open the center, don't try to cling to the pawn greedily, and counter-attack White's center with ...c5!",
+    completionCoach:
+      'Active QGA play! Easy piece development and a clear queenside plan.',
+    setupMoves: ['d4', 'd5', 'c4'],
+    steps: [
+      {
+        studentSan: 'dxc4',
+        prompt: 'Accept the Queen’s Gambit by taking on c4!',
+        successCoach: 'Opening lines immediately.',
+        opponentSan: 'Nf3',
+        opponentCoach: 'White develops Nf3 (stopping ...e5).',
+      },
+      {
+        studentSan: 'Nf6',
+        prompt: 'Develop Nf6 to control e4.',
+        successCoach: 'Solid and active.',
+        opponentSan: 'e3',
+        opponentCoach: 'White prepares Bxc4.',
+      },
+      {
+        studentSan: 'e6',
+        prompt: 'Play e6—don’t cling to c4 with ...b5.',
+        successCoach: 'Smart! You focus on development.',
+        opponentSan: 'Bxc4',
+        opponentCoach: 'White wins the pawn back.',
+      },
+      {
+        studentSan: 'c5',
+        prompt: 'Challenge White’s d4 pawn immediately with c5!',
+        successCoach: 'Textbook QGA counterplay!',
+      },
+    ],
+  },
+
+  // 19. Modern Defense — 6,593 games
+  {
+    id: 'modern-defense',
+    level: 'intermediate',
+    title: 'Modern Defense',
+    eco: 'B06',
+    masterGames: 6593,
+    playerColor: 'b',
+    tagline: '1.e4 g6 2.d4 Bg7 — Hypermodern fianchetto inviting White to overextend.',
+    introCoach:
+      "The Modern Defense lets White build a broad center while you target d4 with ...Bg7, ...d6, and ...c5!",
+    completionCoach:
+      'Sharp Modern setup! Your g7 bishop eyes d4 and White’s queenside.',
+    setupMoves: ['e4'],
+    steps: [
+      {
+        studentSan: 'g6',
+        prompt: 'Meet 1.e4 hypermodernly with g6!',
+        successCoach: 'Preparing to fianchetto on g7.',
+        opponentSan: 'd4',
+        opponentCoach: 'White grabs central space with d4.',
+      },
+      {
+        studentSan: 'Bg7',
+        prompt: 'Place your bishop on g7, eyeing d4.',
+        successCoach: 'Active diagonal!',
+        opponentSan: 'Nc3',
+        opponentCoach: 'White develops Nc3.',
+      },
+      {
+        studentSan: 'd6',
+        prompt: 'Play d6 to control e5 and prepare ...c5 or ...e5.',
+        successCoach: 'Flexible Modern structure!',
+      },
+    ],
+  },
+
+  // 20. Petrov's Defense — 6,248 games
+  {
+    id: 'petrovs-defense',
+    level: 'beginner',
+    title: "Petrov's Defense",
+    eco: 'C42',
+    masterGames: 6248,
+    playerColor: 'b',
+    tagline: '1.e4 e5 2.Nf3 Nf6 — Solid counter-attack against White’s e4 pawn.',
+    introCoach:
+      "Instead of defending e5 passively, counter-attack e4 with 2...Nf6! Remember: kick White's knight with ...d6 before taking e4.",
+    completionCoach:
+      'Clean equalization! Solid structure and active pieces.',
+    setupMoves: ['e4', 'e5', 'Nf3'],
+    steps: [
+      {
+        studentSan: 'Nf6',
+        prompt: 'Counter-attack e4 with Nf6!',
+        successCoach: 'Bold and solid!',
+        opponentSan: 'Nxe5',
+        opponentCoach: 'White takes e5.',
+      },
+      {
+        studentSan: 'd6',
+        prompt: 'Kick White’s knight with d6 first—never take e4 right away!',
+        successCoach: 'Spot on! Avoids Qe2 tricks.',
+        opponentSan: 'Nf3',
+        opponentCoach: 'White retreats to f3.',
+      },
+      {
+        studentSan: 'Nxe4',
+        prompt: 'Now safely recapture e4.',
+        successCoach: 'Equal material and active knight!',
+        opponentSan: 'd4',
+        opponentCoach: 'White plays d4.',
+      },
+      {
+        studentSan: 'd5',
+        prompt: 'Anchor your e4 knight with d5!',
+        successCoach: 'Rock-solid Petrov!',
+      },
+    ],
+  },
+
+  // 21. Zukertort Opening — 6,197 games
+  {
+    id: 'zukertort-opening',
+    level: 'beginner',
+    title: 'Zukertort Opening',
+    eco: 'A04',
+    masterGames: 6197,
+    playerColor: 'w',
+    tagline: '1.Nf3 — Universal, flexible opening controlling e5 and d4 without committing pawns.',
+    introCoach:
+      "1.Nf3 is one of the smartest ways to open: you develop a knight toward the center first and keep all pawn structures open.",
+    completionCoach:
+      'Clean Zukertort! Ready to transition into a Catalan, Réti, or Queen’s Gambit.',
+    steps: [
+      {
+        studentSan: 'Nf3',
+        prompt: 'Develop your kingside knight first with Nf3.',
+        successCoach: 'Controlling d4 and e5!',
+        opponentSan: 'd5',
+        opponentCoach: 'Black claims d5.',
+      },
+      {
+        studentSan: 'c4',
+        prompt: 'Challenge d5 from the flank with c4 (the Réti)!',
+        successCoach: 'Hypermodern pressure on d5.',
+        opponentSan: 'e6',
+        opponentCoach: 'Black supports d5.',
+      },
+      {
+        studentSan: 'g3',
+        prompt: 'Fianchetto with g3 to aim at d5 and the queenside.',
+        successCoach: 'Harmonious and flexible!',
+      },
+    ],
+  },
+
+  // 22. Bogo-Indian Defense — 5,423 games
+  {
+    id: 'bogo-indian-defense',
+    level: 'intermediate',
+    title: 'Bogo-Indian Defense',
+    eco: 'E11',
+    masterGames: 5423,
+    playerColor: 'b',
+    tagline: '1.d4 Nf6 2.c4 e6 3.Nf3 Bb4+ — Check White’s king immediately for fast castling.',
+    introCoach:
+      "When White plays 3.Nf3, you can check with 3...Bb4+! It speeds up your kingside castling and fights for the e4 square.",
+    completionCoach:
+      'Clean Bogo-Indian! Safe king and smooth piece coordination.',
+    setupMoves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3'],
+    steps: [
+      {
+        studentSan: 'Bb4+',
+        prompt: 'Deliver check on b4!',
+        successCoach: 'That’s the Bogo-Indian Defense!',
+        opponentSan: 'Bd2',
+        opponentCoach: 'White blocks with Bd2.',
+      },
+      {
+        studentSan: 'Qe7',
+        prompt: 'Defend your b4 bishop and eye e4 with Qe7.',
+        successCoach: 'Flexible and solid—no need to rush ...Bxd2+.',
+        opponentSan: 'g3',
+        opponentCoach: 'White prepares Bg2.',
+      },
+      {
+        studentSan: 'O-O',
+        prompt: 'Castle kingside!',
+        successCoach: 'Safe king and harmonious setup!',
+      },
+    ],
+  },
+
+  // 23. London System — 5,418 games
+  {
+    id: 'london-system',
+    level: 'beginner',
+    title: 'London System',
+    eco: 'D02',
+    masterGames: 5418,
+    playerColor: 'w',
+    tagline: '1.d4 d5 2.Nf3 Nf6 3.Bf4 — Reliable pyramid system with an active dark-squared bishop.',
+    introCoach:
+      "The London System builds a rock-solid d4–e3–c3 pyramid while placing your dark-squared bishop outside the pawn chain on f4.",
+    completionCoach:
+      'Textbook London System! Solid structure, active pieces, and easy plans.',
+    steps: [
+      {
+        studentSan: 'd4',
+        prompt: 'Open with d4.',
+        successCoach: 'Central control.',
+        opponentSan: 'd5',
+        opponentCoach: 'Black responds with d5.',
+      },
+      {
+        studentSan: 'Nf3',
+        prompt: 'Develop Nf3.',
+        successCoach: 'Controlling e5.',
+        opponentSan: 'Nf6',
+        opponentCoach: 'Black plays Nf6.',
+      },
+      {
+        studentSan: 'Bf4',
+        prompt: 'Bring your dark-squared bishop to f4 before playing e3!',
+        successCoach: 'Key London idea—keep the bishop outside the pawn chain!',
+        opponentSan: 'e6',
+        opponentCoach: 'Black plays e6.',
+      },
+      {
+        studentSan: 'e3',
+        prompt: 'Reinforce d4 with e3.',
+        successCoach: 'Solidifying the center.',
+        opponentSan: 'c5',
+        opponentCoach: 'Black challenges d4 with c5.',
+      },
+      {
+        studentSan: 'c3',
+        prompt: 'Complete the London pyramid with c3!',
+        successCoach: 'Rock-solid structure!',
+      },
+    ],
+  },
+
+  // 24. Benoni Defense — 4,747 games
+  {
+    id: 'benoni-defense',
+    level: 'advanced',
+    title: 'Benoni Defense',
+    eco: 'A60',
+    masterGames: 4747,
+    playerColor: 'b',
+    tagline: '1.d4 Nf6 2.c4 c5 — Asymmetric counter-attack creating a queenside pawn majority.',
+    introCoach:
+      "The Modern Benoni unbalances the game on move 2! You trade on d5 to open the e-file and unleash your g7 bishop and queenside majority.",
+    completionCoach:
+      'Sharp Benoni setup! Ready to expand on the queenside with ...a6 and ...b5.',
+    setupMoves: ['d4', 'Nf6', 'c4'],
+    steps: [
+      {
+        studentSan: 'c5',
+        prompt: 'Challenge White’s d4 pawn immediately with c5!',
+        successCoach: 'Entering the Benoni!',
+        opponentSan: 'd5',
+        opponentCoach: 'White pushes past to d5, gaining space.',
+      },
+      {
+        studentSan: 'e6',
+        prompt: 'Attack d5 immediately with e6!',
+        successCoach: 'Forcing White to keep tension or trade.',
+        opponentSan: 'Nc3',
+        opponentCoach: 'White defends d5.',
+      },
+      {
+        studentSan: 'exd5',
+        prompt: 'Capture on d5 to create an asymmetric pawn structure!',
+        successCoach: 'You gain a queenside majority and an open e-file.',
+        opponentSan: 'cxd5',
+        opponentCoach: 'White recaptures.',
+      },
+      {
+        studentSan: 'd6',
+        prompt: 'Play d6 to stop e5 and prepare ...g6 and ...Bg7!',
+        successCoach: 'Classic Modern Benoni!',
       },
     ],
   },
