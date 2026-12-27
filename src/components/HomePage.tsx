@@ -92,27 +92,26 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const snap = snapshots[activeChapter.ply] ?? snapshots[0];
 
   useEffect(() => {
-    // Subtle scroll-driven chapter switching if user scrolls past chapters
-    const onScroll = () => {
-      const els = document.querySelectorAll('[data-story-idx]');
-      let bestIdx = -1;
-      let bestDist = Infinity;
-      const mid = window.innerHeight * 0.45;
-      els.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        const dist = Math.abs(rect.top + rect.height / 2 - mid);
-        if (dist < bestDist && rect.top < window.innerHeight && rect.bottom > 0) {
-          bestDist = dist;
-          bestIdx = Number(el.getAttribute('data-story-idx'));
+    const els = document.querySelectorAll('[data-story-idx]');
+    if (els.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const idx = Number(entry.target.getAttribute('data-story-idx'));
+            if (!Number.isNaN(idx)) {
+              setActiveChapterIdx(idx);
+            }
+          }
         }
-      });
-      if (bestIdx >= 0 && bestIdx !== activeChapterIdx) {
-        setActiveChapterIdx(bestIdx);
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [activeChapterIdx]);
+      },
+      { rootMargin: '-35% 0px -45% 0px', threshold: 0.1 }
+    );
+
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="home-page">

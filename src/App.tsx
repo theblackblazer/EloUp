@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Chess } from 'chess.js';
-import { BarChart3, BookOpen, Bot, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, BookOpen, Bot, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX, X } from 'lucide-react';
 import type {
   ChessComGame,
   ChessComProfile,
@@ -72,6 +72,7 @@ export function App() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [appMode, setAppMode] = useState<'home' | 'review' | 'learn' | 'play' | 'fundamentals' | 'middlegame' | 'endgame'>('home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [playerAvatars, setPlayerAvatars] = useState<{ w?: string; b?: string }>({});
 
   const avatarCacheRef = useRef<Map<string, string>>(new Map());
@@ -502,7 +503,7 @@ export function App() {
             title={soundEnabled ? 'Mute board sounds' : 'Enable board sounds'}
           >
             {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-            {soundEnabled ? 'Sound On' : 'Muted'}
+            <span className="sound-label">{soundEnabled ? 'Sound On' : 'Muted'}</span>
           </button>
           {selectedGame && selectedGame.url.startsWith('http') && (
             <a
@@ -511,19 +512,54 @@ export function App() {
               rel="noreferrer"
               className="external-game-link"
             >
-              View on Chess.com <ExternalLink size={14} />
+              <span className="ext-link-text">View on Chess.com</span> <ExternalLink size={14} />
             </a>
           )}
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
       </header>
 
-      <AnimatePresence mode="wait">
+      {/* Mobile / Tablet Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="mobile-nav-drawer">
+          {[
+            { id: 'home' as const, label: 'Home', icon: <Home size={16} /> },
+            { id: 'review' as const, label: 'Game Review', icon: <BarChart3 size={16} /> },
+            { id: 'learn' as const, label: 'Openings', icon: <GraduationCap size={16} /> },
+            { id: 'play' as const, label: 'Play Coach', icon: <Bot size={16} /> },
+            { id: 'fundamentals' as const, label: 'Fundamentals', icon: <Sparkles size={16} /> },
+            { id: 'middlegame' as const, label: 'Middlegame', icon: <Swords size={16} /> },
+            { id: 'endgame' as const, label: 'Endgame', icon: <Crown size={16} /> },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`mobile-nav-item ${appMode === tab.id ? 'active' : ''}`}
+              onClick={() => {
+                setAppMode(tab.id);
+                setMobileMenuOpen(false);
+              }}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <AnimatePresence>
         <motion.div
           key={appMode}
-          initial={{ opacity: 0, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.12, ease: 'easeOut' }}
           style={{ flex: 1, display: 'flex', minHeight: 0, width: '100%' }}
         >
       {appMode === 'home' ? (

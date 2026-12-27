@@ -10,7 +10,7 @@ interface MiniBoardProps {
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
-export const MiniBoard: React.FC<MiniBoardProps> = ({
+export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({
   moves = [],
   fen,
   orientation = 'w',
@@ -67,4 +67,4 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({
       )}
     </div>
   );
-};
+});
