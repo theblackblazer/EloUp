@@ -15,7 +15,7 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({
   fen,
   orientation = 'w',
 }) => {
-  const { board, lastMove } = useMemo(() => {
+  const { pieces, highlights } = useMemo(() => {
     const chess = fen ? new Chess(fen) : new Chess();
     let last: { from: string; to: string } | null = null;
     if (!fen) {
@@ -28,43 +28,65 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({
         }
       }
     }
-    return { board: chess.board(), lastMove: last };
-  }, [moves, fen]);
 
-  const displayRanks = orientation === 'w' ? RANKS : [...RANKS].reverse();
-  const displayFiles = orientation === 'w' ? FILES : [...FILES].reverse();
+    const board = chess.board();
+    const pieceList: { key: string; src: string; col: number; row: number }[] = [];
+    const hlList: { key: string; col: number; row: number }[] = [];
+
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const sq = `${FILES[f]}${RANKS[r]}`;
+        const col = orientation === 'w' ? f : 7 - f;
+        const row = orientation === 'w' ? r : 7 - r;
+
+        if (last && (last.from === sq || last.to === sq)) {
+          hlList.push({ key: `hl-${sq}`, col, row });
+        }
+
+        const piece = board[r]?.[f];
+        if (piece) {
+          pieceList.push({
+            key: `${sq}-${piece.color}${piece.type}`,
+            src: `/pieces/neo/${piece.color}${piece.type}.svg`,
+            col,
+            row,
+          });
+        }
+      }
+    }
+
+    return { pieces: pieceList, highlights: hlList };
+  }, [moves, fen, orientation]);
 
   return (
     <div className="mini-board">
-      {displayRanks.map((rank) =>
-        displayFiles.map((file) => {
-          const sq = `${file}${rank}`;
-          const rIdx = RANKS.indexOf(rank);
-          const fIdx = FILES.indexOf(file);
-          const isLight = (rIdx + fIdx) % 2 === 0;
-          const piece = board[rIdx]?.[fIdx] ?? null;
-          const isHighlight =
-            lastMove?.from === sq || lastMove?.to === sq;
-
-          return (
-            <div
-              key={sq}
-              className={`mini-sq-cell ${isLight ? 'sq-light' : 'sq-dark'} ${
-                isHighlight ? 'mini-sq-hl' : ''
-              }`}
-            >
-              {piece && (
-                <img
-                  src={`/pieces/neo/${piece.color}${piece.type}.svg`}
-                  alt=""
-                  className="mini-piece-img"
-                  draggable={false}
-                />
-              )}
-            </div>
-          );
-        })
-      )}
+      {highlights.map((hl) => (
+        <div
+          key={hl.key}
+          className="mini-sq-hl-box"
+          style={{
+            transform: `translate3d(${hl.col * 100}%, ${hl.row * 100}%, 0)`,
+          }}
+        />
+      ))}
+      {pieces.map((p) => (
+        <div
+          key={p.key}
+          className="mini-piece-slot"
+          style={{
+            transform: `translate3d(${p.col * 100}%, ${p.row * 100}%, 0)`,
+          }}
+        >
+          <img
+            src={p.src}
+            alt=""
+            className="mini-piece-img"
+            draggable={false}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      ))}
     </div>
   );
 });

@@ -480,13 +480,6 @@ export function App() {
                   className={`mode-btn ${isActive ? 'active' : ''}`}
                   onClick={() => setAppMode(tab.id)}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-active-pill"
-                      className="nav-active-pill"
-                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    />
-                  )}
                   <span className="mode-btn-inner">
                     {tab.icon} {tab.label}
                   </span>
