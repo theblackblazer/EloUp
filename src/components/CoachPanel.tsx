@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, RotateCcw, Sparkles, Eye, EyeOff, Volume2, VolumeX } from 'lucide-react';
+import { Bot, RotateCcw, Sparkles, Eye, EyeOff } from 'lucide-react';
 import type { AnalyzedMove, EngineEval } from '../types/chess';
 import { CLASSIFICATION_META } from '../utils/classifications';
 import { formatEvalLabel } from '../engine/reviewAnalyzer';
@@ -15,8 +15,6 @@ interface CoachPanelProps {
   exploreSanHistory: string[];
   showBestArrow: boolean;
   onToggleBestArrow: () => void;
-  voiceEnabled: boolean;
-  onToggleVoice: () => void;
   onResetExplore: () => void;
 }
 
@@ -31,8 +29,6 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   exploreSanHistory,
   showBestArrow,
   onToggleBestArrow,
-  voiceEnabled,
-  onToggleVoice,
   onResetExplore,
 }) => {
   if (isExploring) {
@@ -88,15 +84,6 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
               {eco} · {openingName}
             </span>
           </div>
-          <div className="coach-actions">
-            <button
-              className={`btn-icon ${voiceEnabled ? 'active-icon' : ''}`}
-              onClick={onToggleVoice}
-              title={voiceEnabled ? 'Mute voice commentary' : 'Read coach commentary aloud'}
-            >
-              {voiceEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            </button>
-          </div>
         </div>
         <div className="coach-bubble">
           {introCommentary ||
@@ -134,13 +121,6 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           </span>
         </div>
         <div className="coach-actions">
-          <button
-            className={`btn-icon ${voiceEnabled ? 'active-icon' : ''}`}
-            onClick={onToggleVoice}
-            title={voiceEnabled ? 'Mute voice commentary' : 'Read coach commentary aloud'}
-          >
-            {voiceEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-          </button>
           <button
             className="btn-icon"
             onClick={onToggleBestArrow}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Chess } from 'chess.js';
-import { BarChart3, BookOpen, Bot, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, Swords, Volume2, VolumeX, X } from 'lucide-react';
+import { BarChart3, BookOpen, Bot, Cpu, Crown, GraduationCap, Home, ListTree, ExternalLink, Menu, PanelLeftClose, PanelLeftOpen, Swords, Volume2, VolumeX, X } from 'lucide-react';
 import type {
   ChessComGame,
   ChessComProfile,
@@ -33,7 +33,6 @@ import { PlayCoach } from './components/PlayCoach';
 import { MIDDLEGAME_LESSONS } from './data/middlegameLessons';
 import { ENDGAME_LESSONS } from './data/endgameLessons';
 import { chessSounds } from './utils/chessSounds';
-import { prefetchCommentary, speakCommentary, stopCommentary } from './utils/coachVoice';
 
 const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const INITIAL_EVAL: EngineEval = {
@@ -70,8 +69,18 @@ export function App() {
   const [rightTab, setRightTab] = useState<'review' | 'report'>('review');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [appMode, setAppMode] = useState<'home' | 'review' | 'learn' | 'play' | 'fundamentals' | 'middlegame' | 'endgame'>('home');
+  const [theme, setTheme] = useState<'ivory' | 'obsidian' | 'walnut' | 'emerald'>(() => {
+    try {
+      const saved = localStorage.getItem('eloup_theme');
+      if (saved === 'ivory' || saved === 'obsidian' || saved === 'walnut' || saved === 'emerald') {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'ivory';
+  });
+  const [appMode, setAppMode] = useState<'home' | 'play' | 'review' | 'learn' | 'middlegame' | 'endgame'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [playerAvatars, setPlayerAvatars] = useState<{ w?: string; b?: string }>({});
 
@@ -390,22 +399,13 @@ export function App() {
   }, [soundEnabled]);
 
   useEffect(() => {
-    if (voiceEnabled && !exploreFen && review) {
-      const text = currentMove ? currentMove.explanation : introCommentary;
-      if (text) {
-        speakCommentary(text);
-      }
-      const upcoming = review.moves
-        .slice(currentPly, currentPly + 3)
-        .map((m) => m.explanation);
-      if (upcoming.length > 0) {
-        prefetchCommentary(upcoming);
-      }
-    } else if (!voiceEnabled) {
-      stopCommentary();
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('eloup_theme', theme);
+    } catch {
+      // ignore storage errors
     }
-    return () => stopCommentary();
-  }, [voiceEnabled, currentMove, introCommentary, exploreFen, review, currentPly]);
+  }, [theme]);
 
   const activeEval: EngineEval = useMemo(() => {
     if (exploreEval) return exploreEval;
@@ -465,10 +465,9 @@ export function App() {
           <div className="mode-switcher">
             {[
               { id: 'home' as const, label: 'Home', icon: <Home size={14} /> },
+              { id: 'play' as const, label: 'Play Coach', icon: <Bot size={14} /> },
               { id: 'review' as const, label: 'Game Review', icon: <BarChart3 size={14} /> },
               { id: 'learn' as const, label: 'Openings', icon: <GraduationCap size={14} /> },
-              { id: 'play' as const, label: 'Play Coach', icon: <Bot size={14} /> },
-              { id: 'fundamentals' as const, label: 'Fundamentals', icon: <Sparkles size={14} /> },
               { id: 'middlegame' as const, label: 'Middlegame', icon: <Swords size={14} /> },
               { id: 'endgame' as const, label: 'Endgame', icon: <Crown size={14} /> },
             ].map((tab) => {
@@ -489,6 +488,28 @@ export function App() {
           </div>
         </div>
         <div className="nav-right-actions">
+          <div className="theme-switcher" role="group" aria-label="Color theme">
+            {[
+              { id: 'ivory' as const, label: 'Ivory Gold', swatch: '#faf8f2' },
+              { id: 'obsidian' as const, label: 'Obsidian Neon', swatch: '#0d0f14' },
+              { id: 'walnut' as const, label: 'Warm Walnut', swatch: '#8b5a3c' },
+              { id: 'emerald' as const, label: 'Emerald Club', swatch: '#15803d' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`theme-dot-btn ${theme === t.id ? 'active' : ''}`}
+                onClick={() => setTheme(t.id)}
+                title={`Theme: ${t.label}`}
+                aria-label={`Switch to ${t.label} theme`}
+              >
+                <span
+                  className="theme-dot-swatch"
+                  style={{ backgroundColor: t.swatch }}
+                />
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             className="btn-secondary btn-sm"
@@ -524,10 +545,9 @@ export function App() {
         <div className="mobile-nav-drawer">
           {[
             { id: 'home' as const, label: 'Home', icon: <Home size={16} /> },
+            { id: 'play' as const, label: 'Play Coach', icon: <Bot size={16} /> },
             { id: 'review' as const, label: 'Game Review', icon: <BarChart3 size={16} /> },
             { id: 'learn' as const, label: 'Openings', icon: <GraduationCap size={16} /> },
-            { id: 'play' as const, label: 'Play Coach', icon: <Bot size={16} /> },
-            { id: 'fundamentals' as const, label: 'Fundamentals', icon: <Sparkles size={16} /> },
             { id: 'middlegame' as const, label: 'Middlegame', icon: <Swords size={16} /> },
             { id: 'endgame' as const, label: 'Endgame', icon: <Crown size={16} /> },
           ].map((tab) => (
@@ -558,31 +578,15 @@ export function App() {
       {appMode === 'home' ? (
         <HomePage onNavigate={(mode) => setAppMode(mode)} />
       ) : appMode === 'play' ? (
-        <PlayCoach
-          voiceEnabled={voiceEnabled}
-          onToggleVoice={() => setVoiceEnabled((v) => !v)}
-        />
+        <PlayCoach />
       ) : appMode === 'learn' ? (
-        <LearningCenter
-          voiceEnabled={voiceEnabled}
-          onToggleVoice={() => setVoiceEnabled((v) => !v)}
-          sidebarOpen={sidebarOpen}
-        />
-      ) : appMode === 'fundamentals' ? (
-        <FundamentalsCenter
-          key="fundamentals"
-          voiceEnabled={voiceEnabled}
-          onToggleVoice={() => setVoiceEnabled((v) => !v)}
-          sidebarOpen={sidebarOpen}
-        />
+        <LearningCenter sidebarOpen={sidebarOpen} />
       ) : appMode === 'middlegame' ? (
         <FundamentalsCenter
           key="middlegame"
           title="Middlegame Mastery"
           lessons={MIDDLEGAME_LESSONS}
           storageKey="chesscraft_completed_middlegame"
-          voiceEnabled={voiceEnabled}
-          onToggleVoice={() => setVoiceEnabled((v) => !v)}
           sidebarOpen={sidebarOpen}
         />
       ) : appMode === 'endgame' ? (
@@ -591,8 +595,6 @@ export function App() {
           title="Endgame Technique"
           lessons={ENDGAME_LESSONS}
           storageKey="chesscraft_completed_endgame"
-          voiceEnabled={voiceEnabled}
-          onToggleVoice={() => setVoiceEnabled((v) => !v)}
           sidebarOpen={sidebarOpen}
         />
       ) : (
@@ -749,8 +751,6 @@ export function App() {
                     exploreSanHistory={exploreSanHistory}
                     showBestArrow={showBestArrow}
                     onToggleBestArrow={() => setShowBestArrow((v) => !v)}
-                    voiceEnabled={voiceEnabled}
-                    onToggleVoice={() => setVoiceEnabled((v) => !v)}
                     onResetExplore={resetExplore}
                   />
 

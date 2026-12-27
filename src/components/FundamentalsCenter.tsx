@@ -13,8 +13,6 @@ import {
   RotateCcw,
   Search,
   Sparkles,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import {
   FUNDAMENTAL_LESSONS,
@@ -24,11 +22,8 @@ import {
 import { ChessBoard, type BoardArrow } from './ChessBoard';
 import { MiniBoard } from './MiniBoard';
 import { chessSounds } from '../utils/chessSounds';
-import { speakCommentary, stopCommentary } from '../utils/coachVoice';
 
 interface FundamentalsCenterProps {
-  voiceEnabled: boolean;
-  onToggleVoice: () => void;
   sidebarOpen?: boolean;
   title?: string;
   lessons?: FundamentalLesson[];
@@ -54,8 +49,6 @@ function loadCompleted(key: string): Set<string> {
 }
 
 export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
-  voiceEnabled,
-  onToggleVoice,
   title = 'Chess Fundamentals',
   lessons = FUNDAMENTAL_LESSONS,
   storageKey = 'chesscraft_completed_fundamentals',
@@ -143,7 +136,6 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
       if (wrongTimerRef.current) window.clearTimeout(wrongTimerRef.current);
-      stopCommentary();
     };
   }, []);
 
@@ -153,14 +145,6 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
   const activeFeedbackState = retryText
     ? 'retry'
     : currentSnap?.feedbackState ?? 'prompt';
-
-  useEffect(() => {
-    if (activeLesson && voiceEnabled && activeCoachText) {
-      speakCommentary(activeCoachText);
-    } else if (!voiceEnabled) {
-      stopCommentary();
-    }
-  }, [activeLesson, voiceEnabled, activeCoachText]);
 
   const navigateHistory = useCallback(
     (targetIdx: number) => {
@@ -668,7 +652,6 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
             type="button"
             className="btn-secondary btn-sm"
             onClick={() => {
-              stopCommentary();
               setActiveLesson(null);
             }}
           >
@@ -777,18 +760,6 @@ export const FundamentalsCenter: React.FC<FundamentalsCenterProps> = ({
                   : 'Your turn — play the concept on the board'}
               </span>
             </div>
-            <button
-              type="button"
-              className={`btn-icon ${voiceEnabled ? 'active-icon' : ''}`}
-              onClick={onToggleVoice}
-              title={
-                voiceEnabled
-                  ? 'Mute voice commentary'
-                  : 'Read coach commentary aloud'
-              }
-            >
-              {voiceEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            </button>
           </div>
 
           <div className="coach-bubble">

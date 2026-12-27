@@ -17,8 +17,6 @@ import {
   Search,
   ShieldAlert,
   Swords,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import {
   OPENING_LESSONS,
@@ -29,11 +27,8 @@ import { getLessonEnrichment } from '../data/openingEnrichment';
 import { ChessBoard, type BoardArrow, type SquareHighlight } from './ChessBoard';
 import { MiniBoard } from './MiniBoard';
 import { chessSounds } from '../utils/chessSounds';
-import { speakCommentary, stopCommentary } from '../utils/coachVoice';
 
 interface LearningCenterProps {
-  voiceEnabled: boolean;
-  onToggleVoice: () => void;
   sidebarOpen?: boolean;
 }
 
@@ -97,10 +92,7 @@ function buildLineSnapshots(moves: string[], note: string): HistorySnapshot[] {
   return snaps;
 }
 
-export const LearningCenter: React.FC<LearningCenterProps> = ({
-  voiceEnabled,
-  onToggleVoice,
-}) => {
+export const LearningCenter: React.FC<LearningCenterProps> = () => {
   // Directory vs Studio view
   const [activeLesson, setActiveLesson] = useState<OpeningLesson | null>(null);
   const [levelFilter, setLevelFilter] = useState<'all' | LessonLevel>('all');
@@ -243,7 +235,6 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
       if (wrongTimerRef.current) window.clearTimeout(wrongTimerRef.current);
-      stopCommentary();
     };
   }, []);
 
@@ -300,14 +291,6 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
   const activeFeedbackState = retryText
     ? 'retry'
     : currentSnap?.feedbackState ?? 'prompt';
-
-  useEffect(() => {
-    if (activeLesson && voiceEnabled && activeCoachText && lessonPart === 'core') {
-      speakCommentary(activeCoachText);
-    } else if (!voiceEnabled) {
-      stopCommentary();
-    }
-  }, [activeLesson, voiceEnabled, activeCoachText, lessonPart]);
 
   const navigateHistory = useCallback(
     (targetIdx: number) => {
@@ -1034,7 +1017,6 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
             type="button"
             className="btn-secondary btn-sm"
             onClick={() => {
-              stopCommentary();
               setActiveLesson(null);
             }}
           >
@@ -1173,14 +1155,6 @@ export const LearningCenter: React.FC<LearningCenterProps> = ({
                         }`}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className={`btn-icon ${voiceEnabled ? 'active-icon' : ''}`}
-                  onClick={onToggleVoice}
-                  title={voiceEnabled ? 'Mute voice' : 'Read coach commentary'}
-                >
-                  {voiceEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-                </button>
               </div>
               <div className="coach-bubble">
                 <p>{activeCoachText}</p>

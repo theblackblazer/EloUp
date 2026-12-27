@@ -16,8 +16,9 @@ import {
   Shield,
   Swords,
   Undo2,
-  Volume2,
-  VolumeX,
+  Award,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { StockfishEngine } from '../engine/stockfishWorker';
 import { evalToWinProb, formatEvalLabel, uciToSanLine } from '../engine/reviewAnalyzer';
@@ -27,12 +28,6 @@ import type { EngineEval, MoveClassification } from '../types/chess';
 import { ChessBoard, type BoardArrow, type SquareHighlight } from './ChessBoard';
 import { EvalBar } from './EvalBar';
 import { chessSounds } from '../utils/chessSounds';
-import { speakCommentary, stopCommentary } from '../utils/coachVoice';
-
-interface PlayCoachProps {
-  voiceEnabled: boolean;
-  onToggleVoice: () => void;
-}
 
 type CoachStrength = 'friendly' | 'intermediate' | 'hard' | 'master';
 type CoachPanelTab = 'moves' | 'plans' | 'opening';
@@ -55,8 +50,13 @@ interface GameSnapshot {
   fen: string;
   lastMove: { from: string; to: string } | null;
   san: string | null;
+  color?: 'w' | 'b';
   evalAfter: EngineEval;
   classification: MoveClassification | null;
+  bestMoveSan?: string;
+  bestMoveUci?: string;
+  winLoss?: number;
+  reason?: string;
 }
 
 const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -144,10 +144,7 @@ function extractCoachPlan(fenAfterCoachMove: string, pv: string[], coachColor: '
   return steps;
 }
 
-export const PlayCoach: React.FC<PlayCoachProps> = ({
-  voiceEnabled,
-  onToggleVoice,
-}) => {
+export const PlayCoach: React.FC = () => {
   // Setup state
   const [phase, setPhase] = useState<'setup' | 'playing' | 'ended'>('setup');
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w');
@@ -206,17 +203,8 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     engineRef.current = new StockfishEngine();
     return () => {
       engineRef.current?.terminate();
-      stopCommentary();
     };
   }, []);
-
-  useEffect(() => {
-    if (phase !== 'setup' && voiceEnabled && coachPlayText && !coachThinking) {
-      speakCommentary(coachPlayText);
-    } else if (!voiceEnabled) {
-      stopCommentary();
-    }
-  }, [phase, voiceEnabled, coachPlayText, coachThinking]);
 
   const latestSnap = snapshots[snapshots.length - 1];
   const activeSnap = snapshots[viewIdx] ?? latestSnap;
@@ -304,6 +292,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
           fen: nextFen,
           lastMove: { from: m.from, to: m.to },
           san: m.san,
+          color: m.color,
           evalAfter: evAfter,
           classification: null,
         };
@@ -433,6 +422,7 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
 
         const isBlunder = winLoss >= 14;
         const isMistake = winLoss >= 7;
+        const isInaccuracy = winLoss >= 3.5;
         const isBest =
           move.from + move.to + (move.promotion || '') === evalBefore.bestMove ||
           winLoss <= 0.5;
@@ -441,13 +431,34 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
           ? 'blunder'
           : isMistake
           ? 'mistake'
+          : isInaccuracy
+          ? 'inaccuracy'
           : isBest
           ? 'best'
           : 'good';
 
+        const moveReason = generateCoachExplanation({
+          classification,
+          san: move.san,
+          from: move.from,
+          to: move.to,
+          piece: move.piece,
+          captured: move.captured,
+          ply: snapshots.length,
+          color: playerColor,
+          fenBefore: currentFen,
+          fenAfter: nextFen,
+          bestMoveSan: bestSan,
+          evalBefore,
+          evalAfter,
+          winProbBefore: winBefore,
+          winProbAfter: winAfter,
+          winProbLoss: winLoss,
+        });
+
         if (isBest) {
           setPlayerAssessment(`${move.san} is the top move!`);
-        } else if (winLoss <= 3.5) {
+        } else if (!isInaccuracy) {
           setPlayerAssessment(
             `${move.san} is fine.${bestSan && bestSan !== move.san ? ` ${bestSan} was slightly better.` : ''}`
           );
@@ -461,8 +472,13 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
           fen: nextFen,
           lastMove: { from: move.from, to: move.to },
           san: move.san,
+          color: playerColor,
           evalAfter,
           classification,
+          bestMoveSan: bestSan,
+          bestMoveUci: evalBefore.bestMove || undefined,
+          winLoss,
+          reason: moveReason,
         };
 
         setSnapshots((prev) => {
@@ -705,6 +721,66 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
     });
   }
 
+  // Post-game Coach Summary analyzing all player moves
+  const postGameSummary = useMemo(() => {
+    if (phase !== 'ended') return null;
+
+    const playerEntries = snapshots
+      .map((snap, idx) => ({ snap, idx }))
+      .filter(({ snap, idx }) => idx > 0 && snap.color === playerColor && snap.san);
+
+    const strongMoves = playerEntries.filter(
+      ({ snap }) => snap.classification === 'best' || snap.classification === 'good'
+    );
+    const bestOnly = playerEntries.filter(
+      ({ snap }) => snap.classification === 'best'
+    );
+    const errors = playerEntries.filter(
+      ({ snap }) =>
+        snap.classification === 'inaccuracy' ||
+        snap.classification === 'mistake' ||
+        snap.classification === 'blunder'
+    );
+
+    const totalMoves = playerEntries.length;
+    const avgLoss =
+      totalMoves > 0
+        ? playerEntries.reduce((acc, { snap }) => acc + (snap.winLoss ?? 0), 0) / totalMoves
+        : 0;
+    const estAccuracy = Math.max(15, Math.min(99, Math.round(100 - avgLoss * 2.1)));
+
+    const blunders = errors.filter((e) => e.snap.classification === 'blunder');
+    const mistakes = errors.filter((e) => e.snap.classification === 'mistake');
+
+    let takeaway = '';
+    if (totalMoves === 0) {
+      takeaway = 'Play a few moves in your next game so I can break down your strengths and improvements!';
+    } else if (blunders.length > 0) {
+      const worst = blunders[0];
+      const moveNum = Math.ceil(worst.idx / 2);
+      takeaway = `Focus on blunder checks before moving—around move ${moveNum} (${worst.snap.san}), ${
+        worst.snap.bestMoveSan ? `${worst.snap.bestMoveSan} kept you much safer.` : 'pausing to check opponent threats would have saved material.'
+      }`;
+    } else if (mistakes.length > 0) {
+      const m = mistakes[0];
+      const moveNum = Math.ceil(m.idx / 2);
+      takeaway = `Solid fight overall! Tightening up tactical precision around move ${moveNum} (${m.snap.san}) will push your play to the next level.`;
+    } else {
+      takeaway = `Very clean game with ${estAccuracy}% accuracy! Keep trusting your calculation and pushing active piece play.`;
+    }
+
+    return {
+      totalMoves,
+      estAccuracy,
+      bestCount: bestOnly.length,
+      goodCount: strongMoves.length - bestOnly.length,
+      errorCount: errors.length,
+      highlights: (bestOnly.length > 0 ? bestOnly : strongMoves).slice(0, 4),
+      errors,
+      takeaway,
+    };
+  }, [phase, snapshots, playerColor]);
+
   return (
     <main className="studio-workspace">
       {/* Left Column: Board + EvalBar + Circular Transport */}
@@ -813,14 +889,6 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
               ? 'Coach is thinking...'
               : `Your turn. You're ${playerColor === 'w' ? 'White' : 'Black'}.`}
           </div>
-          <button
-            type="button"
-            className={`btn-icon ${voiceEnabled ? 'active-icon' : ''}`}
-            onClick={onToggleVoice}
-            title={voiceEnabled ? 'Mute voice' : 'Read coach commentary'}
-          >
-            {voiceEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-          </button>
         </div>
 
         {phase === 'setup' ? (
@@ -1001,9 +1069,121 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
               </div>
             ) : (
               <>
-                {/* TAB 1: PLANS (Default — clean study.chess narrative!) */}
+                {/* TAB 1: PLANS / POST-GAME SUMMARY */}
                 {activeTab === 'plans' && (
                   <div className="plans-scroll-col">
+                    {phase === 'ended' && postGameSummary ? (
+                      <div className="pc-postgame-summary">
+                        <div className="pc-summary-hero">
+                          <div className="pc-summary-title">
+                            <Award size={18} /> Post-Game Coach Summary
+                          </div>
+                          <p className="pc-summary-result">{gameResultText || 'Game Over'}</p>
+                          <div className="pc-summary-metrics">
+                            <div className="pc-metric-box">
+                              <span className="pc-metric-val">{postGameSummary.estAccuracy}%</span>
+                              <span className="pc-metric-lbl">Accuracy</span>
+                            </div>
+                            <div className="pc-metric-box good">
+                              <span className="pc-metric-val">{postGameSummary.bestCount}</span>
+                              <span className="pc-metric-lbl">Top Moves</span>
+                            </div>
+                            <div className="pc-metric-box warn">
+                              <span className="pc-metric-val">{postGameSummary.errorCount}</span>
+                              <span className="pc-metric-lbl">Slips</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="takeaway-box">
+                          <strong>Coach’s Takeaway:</strong> {postGameSummary.takeaway}
+                        </div>
+
+                        {postGameSummary.highlights.length > 0 && (
+                          <div className="pc-summary-section">
+                            <div className="pc-micro-label good">
+                              <CheckCircle2 size={13} /> WHAT YOU DID WELL
+                            </div>
+                            <div className="pc-summary-list">
+                              {postGameSummary.highlights.map(({ snap, idx }) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  className="pc-summary-item good"
+                                  onClick={() => {
+                                    setViewIdx(idx);
+                                    setHintUci(null);
+                                  }}
+                                >
+                                  <div className="pc-si-top">
+                                    <span className="pc-si-move">
+                                      {Math.ceil(idx / 2)}
+                                      {playerColor === 'w' ? '.' : '...'} {snap.san}
+                                    </span>
+                                    <span className="pc-si-tag good">
+                                      {snap.classification === 'best' ? 'Best Move' : 'Strong'}
+                                    </span>
+                                  </div>
+                                  <p className="pc-si-reason">
+                                    {snap.reason || 'Kept the initiative and improved your position.'}
+                                  </p>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {postGameSummary.errors.length > 0 ? (
+                          <div className="pc-summary-section">
+                            <div className="pc-micro-label warn">
+                              <XCircle size={13} /> WHERE YOU WENT WRONG &amp; WHAT WAS BETTER
+                            </div>
+                            <div className="pc-summary-list">
+                              {postGameSummary.errors.map(({ snap, idx }) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  className="pc-summary-item warn"
+                                  onClick={() => {
+                                    setViewIdx(idx);
+                                    setHintUci(snap.bestMoveUci || null);
+                                  }}
+                                >
+                                  <div className="pc-si-top">
+                                    <span className="pc-si-move">
+                                      {Math.ceil(idx / 2)}
+                                      {playerColor === 'w' ? '.' : '...'} {snap.san}
+                                    </span>
+                                    <span className="pc-si-tag warn">
+                                      {snap.classification}
+                                      {snap.bestMoveSan ? ` · Better: ${snap.bestMoveSan}` : ''}
+                                    </span>
+                                  </div>
+                                  <p className="pc-si-reason">
+                                    {snap.reason ||
+                                      (snap.bestMoveSan
+                                        ? `${snap.bestMoveSan} was stronger here.`
+                                        : 'Missed a stronger continuation.')}
+                                  </p>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          postGameSummary.totalMoves > 0 && (
+                            <div className="pc-summary-section">
+                              <div className="pc-micro-label good">
+                                <CheckCircle2 size={13} /> ZERO MAJOR MISTAKES
+                              </div>
+                              <p className="pc-si-reason">
+                                You didn’t make any notable inaccuracies or blunders in this game!
+                              </p>
+                            </div>
+                          )
+                        )}
+                      </div>
+                    ) : (
+                      <>
                     {playerAssessment && (
                       <div className="assessment-line">{playerAssessment}</div>
                     )}
@@ -1060,6 +1240,8 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
 
                     {coachDecisionNote && (
                       <div className="takeaway-box">{coachDecisionNote}</div>
+                    )}
+                      </>
                     )}
                   </div>
                 )}
@@ -1123,8 +1305,9 @@ export const PlayCoach: React.FC<PlayCoachProps> = ({
                 disabled={phase !== 'playing'}
                 onClick={() => {
                   setPhase('ended');
+                  setActiveTab('plans');
                   setGameResultText('You resigned.');
-                  setCoachPlayText('Game over—review the moves or start a new game!');
+                  setCoachPlayText('Game over—check your Post-Game Coach Summary!');
                 }}
               >
                 <Flag size={14} /> Resign

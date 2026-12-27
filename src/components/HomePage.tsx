@@ -17,11 +17,14 @@ import {
   Swords,
 } from 'lucide-react';
 import { ChessBoard, type BoardArrow } from './ChessBoard';
+import { EvalBar } from './EvalBar';
+import { MiniBoard } from './MiniBoard';
+import type { EngineEval } from '../types/chess';
 import { chessSounds } from '../utils/chessSounds';
 
 interface HomePageProps {
   onNavigate: (
-    mode: 'review' | 'learn' | 'play' | 'fundamentals' | 'middlegame' | 'endgame'
+    mode: 'play' | 'review' | 'learn' | 'middlegame' | 'endgame'
   ) => void;
 }
 
@@ -32,6 +35,8 @@ interface HeroChallenge {
   fen: string;
   solutionUci: string;
   solutionSan: string;
+  evalBefore: EngineEval;
+  evalSolved: EngineEval;
   prompt: string;
   hint: string;
   successText: string;
@@ -46,6 +51,8 @@ const HERO_CHALLENGES: HeroChallenge[] = [
     fen: '1k1r4/ppq1ppbp/2n2np1/8/2pPP3/P1P2P2/1P4PP/1K1RRQ2 w - - 0 24',
     solutionUci: 'd1d4',
     solutionSan: '24. Rxd4!!',
+    evalBefore: { cp: 140, mate: null, bestMove: 'd1d4', pv: ['d1d4'], depth: 16 },
+    evalSolved: { cp: 480, mate: null, bestMove: 'c6d4', pv: ['c6d4'], depth: 16 },
     prompt: 'Kasparov unleashed a historic rook sacrifice here. Can you spot it?',
     hint: 'Sacrifice the d1 rook on d4 to rip open the center toward Black’s king.',
     successText: 'Brilliant! 24. Rxd4!! drags Black’s king out into a lethal crossfire.',
@@ -58,6 +65,8 @@ const HERO_CHALLENGES: HeroChallenge[] = [
     fen: 'r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R w KQkq - 0 6',
     solutionUci: 'g5f7',
     solutionSan: '6. Nxf7!',
+    evalBefore: { cp: 120, mate: null, bestMove: 'g5f7', pv: ['g5f7'], depth: 14 },
+    evalSolved: { cp: 260, mate: null, bestMove: 'e8f7', pv: ['e8f7'], depth: 14 },
     prompt: 'Black recaptured on d5 too early. Strike the weakest square in Black’s camp!',
     hint: 'Only the Black king defends f7—fork the Queen and Rook!',
     successText: 'Spot on! 6. Nxf7! forces Kxf7 and 7. Qf3+ wins the knight back with a huge attack.',
@@ -70,8 +79,10 @@ const HERO_CHALLENGES: HeroChallenge[] = [
     fen: '3r2k1/5ppp/8/8/8/8/3Q1PPP/4R1K1 w - - 0 1',
     solutionUci: 'd2d8',
     solutionSan: '1. Qxd8+!',
+    evalBefore: { cp: 900, mate: 2, bestMove: 'd2d8', pv: ['d2d8'], depth: 14 },
+    evalSolved: { cp: 1200, mate: 1, bestMove: 'g8h8', pv: [], depth: 14 },
     prompt: 'Black’s back rank is overloaded. Find the clean winning blow!',
-    hint: 'Capture the rook on d8—if Black’s rook was guarding e8, nothing stops mate.',
+    hint: 'Capture the rook on d8—nothing can stop checkmate next.',
     successText: '1. Qxd8+! Trade into a won endgame or force back-rank checkmate.',
     hintArrow: { from: 'd2', to: 'd8', color: 'blue' },
   },
@@ -129,8 +140,11 @@ const STORY_CHAPTERS: StoryChapter[] = [
   },
 ];
 
+const SICILIAN_PREVIEW_MOVES = ['e4', 'c5', 'Nf3', 'd6', 'd4'];
+
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const [activeChapterIdx, setActiveChapterIdx] = useState(2);
+  const [spotlightShowRefutation, setSpotlightShowRefutation] = useState(false);
 
   // Interactive Hero Puzzle state
   const [challengeIdx, setChallengeIdx] = useState(0);
@@ -139,6 +153,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const [heroLastMove, setHeroLastMove] = useState<{ from: string; to: string } | null>(null);
   const [heroStatus, setHeroStatus] = useState<'idle' | 'solved' | 'retry'>('idle');
   const [heroShowHint, setHeroShowHint] = useState(false);
+
+  const heroEval =
+    heroStatus === 'solved'
+      ? challenge.evalSolved
+      : heroStatus === 'retry'
+        ? { cp: -180, mate: null, bestMove: '', pv: [], depth: 12 }
+        : challenge.evalBefore;
 
   const selectChallenge = (idx: number) => {
     const next = HERO_CHALLENGES[idx];
@@ -231,19 +252,19 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <div className="hero-content">
               <div className="hero-eyebrow">
                 <span className="hero-dot" />
-                <span>PLAY YOUR COACH · CHESS.COM GAME REVIEW · 24 MASTER OPENINGS</span>
+                <span>PLAY YOUR COACH · INSTANT GAME REVIEW · 24 MASTER OPENINGS</span>
               </div>
 
               <h1 className="hero-title">
-                Understand every move.
+                Master the board.
                 <br />
-                <span className="hero-highlight">Play like a master.</span>
+                <span className="hero-highlight">Think like a grandmaster.</span>
               </h1>
 
               <p className="hero-subtitle">
-                Play live against a Socratic Coach that catches your blunders and
-                explains its plans, review any Chess.com game, and master 24 classic
-                openings interactively.
+                Play live against a Coach that intercepts your blunders and
+                analyzes every move at the end, review any Chess.com game in seconds,
+                and study 24 classic openings interactively.
               </p>
 
               <div className="hero-cta-row">
@@ -287,10 +308,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               </div>
 
               <div className="hero-quick-links">
-                <span>Or jump into:</span>
-                <button type="button" onClick={() => onNavigate('fundamentals')}>
-                  <Sparkles size={13} /> Fundamentals
-                </button>
+                <span>Mastery tracks:</span>
                 <button type="button" onClick={() => onNavigate('middlegame')}>
                   <Swords size={13} /> Middlegame
                 </button>
@@ -300,8 +318,17 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               </div>
             </div>
 
-            {/* Interactive "Try a Master Move" Hero Board Card */}
-            <div className="hero-interactive-card">
+            {/* Interactive "Try a Master Move" Hero Board + Live Eval */}
+            <motion.div
+              className={`hero-interactive-card ${heroStatus === 'solved' ? 'solved' : ''}`}
+              initial={{ opacity: 0, y: 14 }}
+              animate={
+                heroStatus === 'solved'
+                  ? { opacity: 1, y: 0, scale: [1, 1.015, 1] }
+                  : { opacity: 1, y: 0, scale: 1 }
+              }
+              transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+            >
               <div className="hic-tabs">
                 {HERO_CHALLENGES.map((c, idx) => (
                   <button
@@ -317,21 +344,30 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
               <div className="hic-meta">
                 <span className="hic-badge">
-                  <Crown size={12} /> TRY ON THE BOARD
+                  <Sparkles size={12} /> PLAY ON THE BOARD
                 </span>
                 <span className="hic-turn">{challenge.tag}</span>
               </div>
 
-              <div className="hic-board-wrap">
-                <ChessBoard
-                  fen={heroFen}
-                  orientation="w"
-                  lastMove={heroLastMove}
-                  classification={heroStatus === 'solved' ? 'brilliant' : heroStatus === 'retry' ? 'mistake' : null}
-                  arrows={heroShowHint && heroStatus !== 'solved' ? [challenge.hintArrow] : []}
-                  interactive={heroStatus !== 'solved'}
-                  onUserMove={handleHeroMove}
-                />
+              <div className="hic-board-row">
+                <EvalBar evaluation={heroEval} orientation="w" />
+                <div className="hic-board-wrap">
+                  <ChessBoard
+                    fen={heroFen}
+                    orientation="w"
+                    lastMove={heroLastMove}
+                    classification={
+                      heroStatus === 'solved'
+                        ? 'brilliant'
+                        : heroStatus === 'retry'
+                          ? 'mistake'
+                          : null
+                    }
+                    arrows={heroShowHint && heroStatus !== 'solved' ? [challenge.hintArrow] : []}
+                    interactive={heroStatus !== 'solved'}
+                    onUserMove={handleHeroMove}
+                  />
+                </div>
               </div>
 
               <AnimatePresence mode="wait">
@@ -378,27 +414,43 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   </button>
                 )}
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
-        {/* FEATURE ENTRY CARDS */}
+        {/* BENTO FEATURE SHOWCASE */}
         <section className="home-cards-section">
+          <div className="bento-header">
+            <span className="story-kicker">
+              <Sparkles size={13} /> EVERYTHING IN ONE STUDIO
+            </span>
+            <h2>Four ways to sharpen your game</h2>
+          </div>
+
           <div className="home-cards-grid">
             <motion.button
               type="button"
-              className="home-feature-card"
+              className="home-feature-card bento-featured"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.99 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
               onClick={() => onNavigate('play')}
             >
               <div className="hfc-badge gold">01 · PLAY YOUR COACH</div>
-              <h3>Live Socratic Coaching</h3>
+              <h3>Live Socratic Coaching &amp; Post-Game Summary</h3>
               <p>
-                Play against a Coach that explains its moves, shares its next
-                plan, and stops you when you blunder so you can spot the refutation.
+                Play against a Coach that explains its plans, pauses when you blunder,
+                and delivers a full move-by-move summary of what you did well and what
+                could be better.
               </p>
+              <div className="bento-pills">
+                <span>4 Strength Tiers</span>
+                <span>Blunder Interception</span>
+                <span>End-of-Game Report</span>
+              </div>
               <span className="hfc-link">
                 Play Your Coach <ArrowRight size={15} />
               </span>
@@ -407,6 +459,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <motion.button
               type="button"
               className="home-feature-card"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.99 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
@@ -415,9 +470,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <div className="hfc-badge ink">02 · GAME REVIEW</div>
               <h3>Instant Chess.com Analysis</h3>
               <p>
-                Enter any username, pick a game, and get move-by-move classifications,
-                accuracy %, evaluation graphs, and spoken Coach explanations.
+                Enter any Chess.com username, pick a game, and get move classifications,
+                accuracy %, and interactive evaluation graphs.
               </p>
+              <div className="bento-pills">
+                <span className="pill-brilliant">!! Brilliant</span>
+                <span className="pill-best">★ Best</span>
+                <span className="pill-mistake">? Mistake</span>
+              </div>
               <span className="hfc-link">
                 Open Game Review <ArrowRight size={15} />
               </span>
@@ -426,6 +486,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <motion.button
               type="button"
               className="home-feature-card"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.99 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
@@ -434,46 +497,81 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <div className="hfc-badge blue">03 · 24 OPENINGS</div>
               <h3>5-Part Opening Studio</h3>
               <p>
-                Learn Core Moves, Your Style variations, Traps &amp; Punishments,
-                Strong &amp; Weak squares, and Middlegame plans—plus Practice drills.
+                Master Core Moves, Your Style variations, Traps, Strong &amp; Weak
+                squares, and Middlegame plans.
               </p>
+              <div className="bento-miniboard-strip">
+                <div className="bento-mini-thumb">
+                  <MiniBoard moves={SICILIAN_PREVIEW_MOVES} orientation="b" />
+                </div>
+                <div className="bento-mini-caption">
+                  <strong>B20 · Sicilian Defense</strong>
+                  <span>+ 23 more interactive repertoires</span>
+                </div>
+              </div>
               <span className="hfc-link">
                 Browse Openings <ArrowRight size={15} />
               </span>
             </motion.button>
 
-            <motion.button
-              type="button"
-              className="home-feature-card"
-              whileHover={{ y: -4 }}
-              whileTap={{ scale: 0.99 }}
+            <motion.div
+              className="home-feature-card bento-split-card"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              onClick={() => onNavigate('fundamentals')}
             >
-              <div className="hfc-badge ink">04 · ACADEMY</div>
-              <h3>Fundamentals, Middlegame &amp; Endgame</h3>
+              <div className="hfc-badge ink">04 · MASTERY</div>
+              <h3>Middlegame &amp; Endgame</h3>
               <p>
-                Master center control, the Greek Gift sacrifice, knight forks,
-                outposts, Lucena &amp; Philidor endgames interactively.
+                Interactive tactical drills for the Greek Gift, outposts, Lucena &amp;
+                Philidor endgames.
               </p>
-              <span className="hfc-link">
-                Start Learning <ArrowRight size={15} />
-              </span>
-            </motion.button>
+              <div className="bento-dual-actions">
+                <button
+                  type="button"
+                  className="hic-btn"
+                  onClick={() => onNavigate('middlegame')}
+                >
+                  <Swords size={14} /> Middlegame
+                </button>
+                <button
+                  type="button"
+                  className="hic-btn primary"
+                  onClick={() => onNavigate('endgame')}
+                >
+                  <Crown size={14} /> Endgame
+                </button>
+              </div>
+            </motion.div>
           </div>
 
-          {/* Coach Blunder-Interception Spotlight */}
+          {/* Interactive Coach Blunder-Interception Spotlight */}
           <div className="coach-spotlight-banner">
             <div className="csb-left">
               <span className="hfc-badge gold">
                 <AlertTriangle size={12} style={{ marginRight: '4px' }} /> LIVE BLUNDER INTERCEPTION
               </span>
-              <h3>“Hold on! Look at that move again. What can I play now?”</h3>
+              <h3>
+                {spotlightShowRefutation
+                  ? '“13. Ne2? drops the d4 pawn—13. Be2 kept everything defended.”'
+                  : '“Hold on! Look at that move again. What can I play now?”'}
+              </h3>
               <p>
-                In <strong>Play Your Coach</strong>, your Coach doesn’t just silently
-                punish mistakes—it pauses the game, lets you spot the tactical refutation
-                on the board, and helps you find a stronger move.
+                {spotlightShowRefutation
+                  ? 'After spotting the refutation on the board, you can either take your move back immediately or play on—and review every slip in your Post-Game Summary.'
+                  : 'In Play Your Coach, your Coach doesn’t silently punish mistakes—it pauses the game so you can spot the refutation yourself.'}
               </p>
+              <div className="csb-interactive-row">
+                <button
+                  type="button"
+                  className="hic-btn"
+                  onClick={() => setSpotlightShowRefutation((v) => !v)}
+                >
+                  <Lightbulb size={14} />
+                  {spotlightShowRefutation ? 'Hide Refutation' : 'Preview Coach Interception'}
+                </button>
+              </div>
             </div>
             <motion.button
               type="button"
